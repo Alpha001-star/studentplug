@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Centre | StudentPlug</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f4f8f5;
+            color: #183b29;
+            font-family: Arial, sans-serif;
+        }
+        .support-container { max-width: 1200px; margin: 40px auto; padding: 20px; }
+        .support-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        .support-header { margin-bottom: 30px; }
+        .support-header p, .muted { color: #718078; }
+        .support-header a { color: #159447; font-weight: bold; text-decoration: none; }
+        .support-hero {
+            margin-bottom: 25px;
+            padding: 35px;
+            border-radius: 14px;
+            background: #103d28;
+            color: white;
+        }
+        .support-hero h2 { font-size: 28px; }
+        .support-hero p { max-width: 650px; color: #d0e1d5; line-height: 1.7; }
+        .support-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+        .support-card {
+            padding: 25px;
+            border: 1px solid #e5ece7;
+            border-radius: 12px;
+            background: white;
+        }
+        .support-card h2 { margin-top: 0; font-size: 19px; }
+        .support-card label { display: block; margin: 18px 0 8px; font-size: 13px; font-weight: bold; }
+        .support-card input, .support-card select, .support-card textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dce6df;
+            border-radius: 7px;
+            font: inherit;
+        }
+        .support-card input:focus, .support-card select:focus,
+        .support-card textarea:focus {
+            outline: 2px solid #159447;
+            outline-offset: 1px;
+        }
+        .support-card button {
+            padding: 12px 14px;
+            border: 0;
+            border-radius: 7px;
+            background: #159447;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:disabled { cursor: wait; opacity: .6; }
+        #submitTicket { width: 100%; margin-top: 20px; }
+        .ticket-item { padding: 17px 0; border-bottom: 1px solid #edf1ee; }
+        .ticket-item h3 { margin: 0 0 8px; font-size: 14px; }
+        .ticket-item p { color: #718078; font-size: 12px; }
+        .ticket-status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #fff3d9;
+            color: #8a6200;
+            font-size: 11px;
+            text-transform: capitalize;
+        }
+        .ticket-status.resolved, .ticket-status.closed {
+            background: #e2f5e8;
+            color: #13753a;
+        }
+        .ticket-status.in_progress { background: #e3efff; color: #2767a9; }
+        .status-message { min-height: 1.4em; color: #718078; }
+        .status-message.error { color: #b42318; }
+        @media (max-width: 750px) {
+            .support-layout { grid-template-columns: 1fr; }
+            .support-container { margin: 15px auto; padding: 13px; }
+            .support-header { align-items: flex-start; flex-direction: column; }
+            .support-hero, .support-card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<main class="support-container">
+    <header class="support-header">
+        <div>
+            <h1>Support Centre</h1>
+            <p>We're here to help you get the best out of StudentPlug.</p>
+        </div>
+        <a href="index.html">Dashboard</a>
+    </header>
+
+    <section class="support-hero">
+        <h2>How can we help you?</h2>
+        <p>Have a problem with your account, payment, job application or service order? Send our team a message.</p>
+    </section>
+
+    <section class="support-layout">
+        <div class="support-card">
+            <h2>Create a Support Ticket</h2>
+            <form id="ticketForm">
+                <label for="ticketSubject">Subject</label>
+                <input id="ticketSubject" type="text" maxlength="150" placeholder="Briefly describe your problem" required>
+
+                <label for="ticketCategory">Category</label>
+                <select id="ticketCategory" required>
+                    <option value="">Select a category</option>
+                    <option value="account">Account Problems</option>
+                    <option value="payments">Payments</option>
+                    <option value="jobs">Jobs &amp; Applications</option>
+                    <option value="services">Service Marketplace</option>
+                    <option value="withdrawals">Withdrawals</option>
+                    <option value="verification">Account Verification</option>
+                    <option value="technical">Technical Problems</option>
+                    <option value="other">Other</option>
+                </select>
+
+                <label for="ticketMessage">Describe your problem</label>
+                <textarea id="ticketMessage" rows="6" maxlength="5000" placeholder="Explain what happened..." required></textarea>
+                <button type="submit" id="submitTicket">Submit Ticket</button>
+                <p id="ticketMessageStatus" class="status-message" role="status"></p>
+            </form>
+        </div>
+
+        <div class="support-card">
+            <h2>Your Support Tickets</h2>
+            <p class="muted">Track your previous complaints and responses.</p>
+            <div id="ticketList" aria-live="polite">Loading your tickets...</div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let supportUser = null;
+    const ticketList = document.getElementById("ticketList");
+
+    function setStatus(element, text, isError = false) {
+        element.textContent = text;
+        element.classList.toggle("error", isError);
+    }
+
+    async function initializeSupport() {
+        if (!supabaseClient) {
+            ticketList.textContent = "Supabase could not be loaded. Check your connection and reload.";
+            return;
+        }
+
+        try {
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            if (error) throw error;
+            if (!session) {
+                window.location.href = "../login.html";
+                return;
+            }
+            supportUser = session.user;
+            await loadTickets();
+        } catch (error) {
+            console.error("Unable to initialize Support Centre:", error);
+            ticketList.textContent = error.message || "Unable to initialize Support Centre.";
+        }
+    }
+
+    async function loadTickets() {
+        ticketList.textContent = "Loading your tickets...";
+        const { data, error } = await supabaseClient
+            .from("support_tickets")
+            .select("id, subject, category, status, created_at")
+            .eq("user_id", supportUser.id)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("Unable to load support tickets:", error);
+            ticketList.textContent = error.message || "Unable to load tickets.";
+            return;
+        }
+
+        if (!data || !data.length) {
+            ticketList.textContent = "You haven't submitted any support tickets.";
+            return;
+        }
+
+        ticketList.replaceChildren();
+        data.forEach(ticket => {
+            const item = document.createElement("div");
+            item.className = "ticket-item";
+            const title = document.createElement("h3");
+            title.textContent = ticket.subject;
+            const status = document.createElement("span");
+            status.className = `ticket-status ${ticket.status}`;
+            status.textContent = ticket.status.replaceAll("_", " ");
+            const details = document.createElement("p");
+            details.textContent =
+                `${ticket.category.replaceAll("_", " ")} · ${new Date(ticket.created_at).toLocaleString()}`;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Open Conversation";
+            button.addEventListener("click", () => {
+                window.location.href =
+                    `support-conversation.html?ticket=${encodeURIComponent(ticket.id)}`;
+            });
+            item.append(title, status, details, button);
+            ticketList.appendChild(item);
+        });
+    }
+
+    document.getElementById("ticketForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!supportUser) return;
+
+        const button = document.getElementById("submitTicket");
+        const status = document.getElementById("ticketMessageStatus");
+        button.disabled = true;
+        button.textContent = "Submitting...";
+
+        const subject = document.getElementById("ticketSubject").value.trim();
+        const category = document.getElementById("ticketCategory").value;
+        const message = document.getElementById("ticketMessage").value.trim();
+        if (subject.length < 3 || !category || !message) {
+            setStatus(status, "Enter a subject, category, and message.", true);
+            button.disabled = false;
+            button.textContent = "Submit Ticket";
+            return;
+        }
+
+        let ticket;
+        try {
+            const { data, error } = await supabaseClient
+                .from("support_tickets")
+                .insert({ user_id: supportUser.id, subject, category })
+                .select("id")
+                .single();
+            if (error) throw error;
+            ticket = data;
+        } catch (error) {
+            console.error("Unable to create support ticket:", error);
+            setStatus(status, error.message || "Unable to create support ticket.", true);
+            button.disabled = false;
+            button.textContent = "Submit Ticket";
+            return;
+        }
+
+        try {
+            const { error } = await supabaseClient
+                .from("support_messages")
+                .insert({
+                    ticket_id: ticket.id,
+                    sender_id: supportUser.id,
+                    message,
+                    is_admin: false
+                });
+            if (error) throw error;
+            setStatus(status, "Support ticket submitted successfully.");
+            document.getElementById("ticketForm").reset();
+        } catch (error) {
+            console.error("Ticket created, but the first message could not be sent:", error);
+            setStatus(
+                status,
+                "Ticket created, but its first message failed. Open the ticket to try again.",
+                true
+            );
+        } finally {
+            button.disabled = false;
+            button.textContent = "Submit Ticket";
+            await loadTickets();
+        }
+    });
+
+    initializeSupport();
+</script>
+</body>
+</html>

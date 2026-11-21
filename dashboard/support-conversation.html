@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Conversation | StudentPlug</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            background: var(--theme-bg);
+            color: var(--theme-text);
+            font-family: Arial, sans-serif;
+        }
+
+        .support-conversation-container {
+            width: min(940px, 100%);
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .support-conversation-header a {
+            color: var(--theme-primary);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .ticket-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            color: var(--theme-muted);
+            font-size: 12px;
+        }
+
+        .ticket-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: var(--theme-primary-soft);
+            color: var(--theme-primary);
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .conversation-panel {
+            padding: 22px;
+            border: 1px solid var(--theme-line);
+            border-radius: 12px;
+            background: var(--theme-surface);
+            box-shadow: var(--theme-shadow);
+        }
+
+        .conversation-messages {
+            display: flex;
+            flex-direction: column;
+            min-height: 280px;
+            max-height: min(60vh, 620px);
+            gap: 12px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 16px;
+            border: 1px solid var(--theme-line);
+            border-radius: 9px;
+            background: var(--theme-bg);
+        }
+
+        .message-bubble {
+            max-width: min(78%, 680px);
+            padding: 12px 14px;
+            border: 1px solid var(--theme-line);
+            border-radius: 10px;
+            background: var(--theme-surface);
+            overflow-wrap: anywhere;
+        }
+
+        .message-bubble.mine {
+            align-self: flex-end;
+            border-color: var(--theme-primary-soft);
+            background: var(--theme-primary-soft);
+        }
+
+        .message-bubble strong {
+            color: var(--theme-heading);
+            font-size: 12px;
+        }
+
+        .message-bubble p {
+            margin: 7px 0;
+            color: var(--theme-text);
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+
+        .message-bubble time {
+            color: var(--theme-muted);
+            font-size: 10px;
+        }
+
+        .reply-form label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--theme-heading);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .reply-form textarea {
+            width: 100%;
+            min-height: 110px;
+            padding: 12px;
+            border: 1px solid var(--theme-line);
+            border-radius: 8px;
+            background: var(--theme-bg);
+            color: var(--theme-text);
+            font: inherit;
+            resize: vertical;
+        }
+
+        .reply-form textarea:focus {
+            border-color: var(--theme-primary);
+            outline: 2px solid var(--theme-primary-soft);
+        }
+
+        .reply-form button {
+            min-height: 42px;
+            margin-top: 12px;
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--theme-primary);
+            color: #ffffff;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .reply-form button:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .page-status {
+            min-height: 1.4em;
+            color: var(--theme-muted);
+            font-size: 13px;
+        }
+
+        .page-status.error {
+            color: var(--theme-danger);
+        }
+
+        @media (max-width: 900px) {
+            .support-conversation-container {
+                margin: 16px auto;
+                padding: 14px;
+            }
+
+            .conversation-panel {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .conversation-messages {
+                min-height: 220px;
+                max-height: 55vh;
+                padding: 11px;
+            }
+
+            .message-bubble {
+                max-width: 92%;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="support-conversation-container">
+    <header class="support-conversation-header">
+        <div>
+            <h1 id="ticketSubject">Support Conversation</h1>
+            <p id="ticketDescription">Loading your support ticket...</p>
+        </div>
+        <a href="support.html">← Back to Support Centre</a>
+    </header>
+
+    <div class="ticket-meta">
+        <span id="ticketCategory"></span>
+        <span class="ticket-status" id="ticketStatus">Loading</span>
+        <time id="ticketCreated"></time>
+    </div>
+
+    <p class="page-status" id="pageStatus" role="status" aria-live="polite">
+        Loading your conversation...
+    </p>
+
+    <section class="conversation-panel" aria-label="Support conversation">
+        <div
+            class="conversation-messages"
+            id="conversationMessages"
+            aria-live="polite"
+        >Loading conversation...</div>
+
+        <form class="reply-form" id="replyForm">
+            <label for="replyMessage">Your reply</label>
+            <textarea
+                id="replyMessage"
+                maxlength="5000"
+                placeholder="Write your reply..."
+                required
+            ></textarea>
+            <button type="submit" id="sendReply">Send Reply</button>
+        </form>
+    </section>
+</main>
+<script src="support-conversation.js"></script>
+</body>
+</html>

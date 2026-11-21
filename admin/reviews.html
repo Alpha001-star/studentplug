@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Moderation | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f4f7f5; color: #183b29; }
+        .reviews-admin { max-width: 1350px; margin: 35px auto; padding: 20px; }
+        .page-header, .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .page-header { margin-bottom: 30px; }
+        .page-header p, .panel-heading p { color: #849087; }
+        .page-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 17px; margin-bottom: 25px; }
+        .stat-card, .reports-panel { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .stat-card { padding: 22px; }
+        .stat-card span { color: #849087; font-size: 13px; }
+        .stat-card h2 { color: #159447; font-size: 30px; }
+        .reports-panel { padding: 25px; }
+        button { cursor: pointer; }
+        .panel-heading button, #saveModeration { background: #159447; color: white; border: none; border-radius: 7px; padding: 12px 18px; font-weight: bold; }
+        .filters { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin: 25px 0; }
+        .filters input, .filters select, .modal-content select, .modal-content textarea { width: 100%; padding: 13px; border: 1px solid #dce5df; border-radius: 7px; outline: none; }
+        .report-item { border: 1px solid #e5ece7; border-radius: 9px; padding: 20px; margin-bottom: 14px; }
+        .report-item h3 { margin-top: 0; }
+        .report-item p { color: #77847c; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+        .report-badge { display: inline-block; padding: 7px 11px; border-radius: 20px; background: #fff3d9; color: #a3730b; font-size: 11px; }
+        .report-actions { margin-top: 15px; }
+        .review-report-button { background: #103d28; color: white; padding: 11px 16px; border: none; border-radius: 6px; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 15px; z-index: 1000; }
+        .modal[hidden] { display: none; }
+        .modal-content { position: relative; background: white; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 30px; border-radius: 12px; }
+        .close-button { position: absolute; right: 18px; top: 12px; border: none; background: none; font-size: 27px; }
+        .modal-content label { display: block; font-size: 13px; font-weight: bold; margin: 18px 0 8px; }
+        .modal-content textarea { min-height: 110px; resize: vertical; font-family: inherit; }
+        #saveModeration { margin-top: 18px; }
+        @media(max-width: 800px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .page-header, .panel-heading { align-items: flex-start; flex-direction: column; }
+        }
+        @media(max-width: 500px) {
+            .reviews-admin { padding: 12px; }
+            .filters { grid-template-columns: 1fr; }
+            .modal-content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<main class="reviews-admin">
+    <header class="page-header">
+        <div><h1>Review Moderation Centre</h1><p>Monitor reported reviews and protect marketplace trust.</p></div>
+        <a href="index.html">&#8592; Admin Dashboard</a>
+    </header>
+    <section class="stats-grid">
+        <div class="stat-card"><span>Total Reports</span><h2 id="totalReports">0</h2></div>
+        <div class="stat-card"><span>Pending</span><h2 id="pendingReports">0</h2></div>
+        <div class="stat-card"><span>Investigating</span><h2 id="investigatingReports">0</h2></div>
+        <div class="stat-card"><span>Action Taken</span><h2 id="actionReports">0</h2></div>
+    </section>
+    <section class="reports-panel">
+        <div class="panel-heading">
+            <div><h2>Reported Reviews</h2><p>Review complaints submitted by StudentPlug users.</p></div>
+            <button id="refreshReports">Refresh</button>
+        </div>
+        <div class="filters">
+            <input type="search" id="reportSearch" placeholder="Search reports...">
+            <select id="reportStatus">
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="investigating">Investigating</option>
+                <option value="dismissed">Dismissed</option>
+                <option value="action_taken">Action taken</option>
+            </select>
+        </div>
+        <div id="reportsList">Loading reports...</div>
+    </section>
+    <div class="modal" id="reportModal" hidden>
+        <div class="modal-content">
+            <button id="closeReportModal" class="close-button">&times;</button>
+            <h2>Investigate Report</h2>
+            <div id="reportDetails"></div>
+            <hr>
+            <label for="moderationStatus">Investigation Decision</label>
+            <select id="moderationStatus">
+                <option value="investigating">Investigating</option>
+                <option value="dismissed">Dismiss Report</option>
+                <option value="action_taken">Action Taken</option>
+            </select>
+            <label for="moderationNote">Administrator Notes</label>
+            <textarea id="moderationNote" maxlength="2000" placeholder="Explain your decision..."></textarea>
+            <button id="saveModeration">Save Decision</button>
+            <p id="moderationMessage"></p>
+        </div>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let reviewReports = [], selectedReport = null, reportUsers = {};
+
+    async function initializeReviewModeration() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session) { window.location.href = "../login.html"; return; }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            alert("Administrator access required."); window.location.href = "../login.html"; return;
+        }
+        await loadReviewReports();
+    }
+
+    async function loadReviewReports() {
+        const container = document.getElementById("reportsList");
+        container.textContent = "Loading reports...";
+        const { data, error } = await supabaseClient.rpc("admin_get_studentplug_review_reports", { p_limit: 500 });
+        if (error) { container.textContent = error.message; return; }
+        reviewReports = data || [];
+        await loadReportUsers();
+        updateReportStatistics();
+        displayReviewReports();
+    }
+
+    async function loadReportUsers() {
+        const ids = [...new Set(reviewReports.map(report => report.reported_by).filter(Boolean))];
+        if (!ids.length) return;
+        const { data, error } = await supabaseClient.from("profiles").select("id,full_name,email").in("id", ids);
+        if (error) return;
+        reportUsers = {};
+        (data || []).forEach(user => reportUsers[user.id] = user);
+    }
+
+    function updateReportStatistics() {
+        document.getElementById("totalReports").textContent = reviewReports.length;
+        document.getElementById("pendingReports").textContent = reviewReports.filter(r => r.status === "pending").length;
+        document.getElementById("investigatingReports").textContent = reviewReports.filter(r => r.status === "investigating").length;
+        document.getElementById("actionReports").textContent = reviewReports.filter(r => r.status === "action_taken").length;
+    }
+
+    function displayReviewReports() {
+        const container = document.getElementById("reportsList");
+        const search = document.getElementById("reportSearch").value.toLowerCase().trim();
+        const status = document.getElementById("reportStatus").value;
+        const filtered = reviewReports.filter(report => {
+            const reporter = reportUsers[report.reported_by];
+            return ((report.reason || "").toLowerCase().includes(search) ||
+                (report.description || "").toLowerCase().includes(search) ||
+                (reporter?.email || "").toLowerCase().includes(search) ||
+                String(report.review_id).toLowerCase().includes(search)) &&
+                (status === "all" || report.status === status);
+        });
+        container.innerHTML = "";
+        if (!filtered.length) { container.textContent = "No matching reports found."; return; }
+        filtered.forEach(report => {
+            const reporter = reportUsers[report.reported_by];
+            const item = document.createElement("article"); item.className = "report-item";
+            const title = document.createElement("h3"); title.textContent = (report.reason || "").replaceAll("_", " ").toUpperCase();
+            const description = document.createElement("p"); description.textContent = report.description || "No additional explanation provided.";
+            const reviewId = document.createElement("p"); reviewId.textContent = "Review ID: " + report.review_id;
+            const user = document.createElement("p"); user.textContent = "Reported by: " + (reporter?.full_name || "Unknown") + " (" + (reporter?.email || "Unavailable") + ")";
+            const badge = document.createElement("span"); badge.className = "report-badge"; badge.textContent = report.status.replaceAll("_", " ");
+            const date = document.createElement("p"); date.textContent = new Date(report.created_at).toLocaleString();
+            const actions = document.createElement("div"); actions.className = "report-actions";
+            const button = document.createElement("button"); button.className = "review-report-button"; button.textContent = "Investigate Report";
+            button.addEventListener("click", () => openReport(report.id)); actions.appendChild(button);
+            item.append(title, description, reviewId, user, badge, date, actions); container.appendChild(item);
+        });
+    }
+
+    function openReport(reportId) {
+        selectedReport = reviewReports.find(report => report.id === reportId);
+        if (!selectedReport) return;
+        const reporter = reportUsers[selectedReport.reported_by];
+        const details = document.getElementById("reportDetails"); details.innerHTML = "";
+        const rows = [
+            ["Reason", selectedReport.reason], ["Review ID", selectedReport.review_id],
+            ["Reported by", reporter?.full_name || "Unknown"], ["Email", reporter?.email || "Unavailable"],
+            ["Description", selectedReport.description || "None provided"], ["Submitted", new Date(selectedReport.created_at).toLocaleString()]
+        ];
+        rows.forEach(([label, value]) => {
+            const paragraph = document.createElement("p"); const strong = document.createElement("strong");
+            strong.textContent = label + ": "; const span = document.createElement("span");
+            span.textContent = String(value); paragraph.append(strong, span); details.appendChild(paragraph);
+        });
+        document.getElementById("moderationStatus").value =
+            selectedReport.status === "pending" ? "investigating" : selectedReport.status;
+        document.getElementById("moderationNote").value = selectedReport.admin_note || "";
+        document.getElementById("moderationMessage").textContent = "";
+        document.getElementById("reportModal").hidden = false;
+    }
+
+    document.getElementById("saveModeration").addEventListener("click", async function() {
+        if (!selectedReport) return;
+        const status = document.getElementById("moderationStatus").value;
+        const note = document.getElementById("moderationNote").value.trim();
+        this.disabled = true; this.textContent = "Saving...";
+        const { data, error } = await supabaseClient.rpc("admin_review_studentplug_review_report", {
+            p_report_id: selectedReport.id, p_status: status, p_note: note
+        });
+        this.disabled = false; this.textContent = "Save Decision";
+        if (error) { document.getElementById("moderationMessage").textContent = error.message; return; }
+        if (!data) { document.getElementById("moderationMessage").textContent = "Report could not be updated."; return; }
+        document.getElementById("moderationMessage").textContent = "Moderation decision saved.";
+        await loadReviewReports(); selectedReport = null;
+        setTimeout(() => document.getElementById("reportModal").hidden = true, 700);
+    });
+
+    document.getElementById("closeReportModal").addEventListener("click", () => {
+        document.getElementById("reportModal").hidden = true; selectedReport = null;
+    });
+    document.getElementById("reportModal").addEventListener("click", event => {
+        if (event.target.id === "reportModal") {
+            document.getElementById("reportModal").hidden = true; selectedReport = null;
+        }
+    });
+    document.getElementById("reportSearch").addEventListener("input", displayReviewReports);
+    document.getElementById("reportStatus").addEventListener("change", displayReviewReports);
+    document.getElementById("refreshReports").addEventListener("click", loadReviewReports);
+    initializeReviewModeration();
+</script>
+</body>
+</html>

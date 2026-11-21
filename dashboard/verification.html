@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Verification | StudentPlug</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f5f8f6;
+            color: #183729;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 6%;
+            background: #103d28;
+            color: white;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        header .brand {
+            font-size: 21px;
+        }
+
+        main {
+            width: min(680px, 92%);
+            margin: 44px auto;
+        }
+
+        .verification-card {
+            padding: 30px;
+            border: 1px solid #e1e9e3;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 12px 35px #103d2810;
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            color: #103d28;
+        }
+
+        .intro,
+        .help-text {
+            color: #66776d;
+            line-height: 1.6;
+        }
+
+        .status-message {
+            margin: 20px 0;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: #edf5ef;
+            color: #285d3b;
+            line-height: 1.5;
+        }
+
+        .status-message.error {
+            background: #fff0ef;
+            color: #a52e28;
+        }
+
+        .status-message[hidden] {
+            display: none;
+        }
+
+        form[hidden] {
+            display: none;
+        }
+
+        label {
+            display: block;
+            margin: 20px 0 8px;
+            font-weight: 700;
+        }
+
+        select,
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d5dfd8;
+            border-radius: 8px;
+            background: white;
+            color: #183729;
+        }
+
+        button {
+            margin-top: 22px;
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 8px;
+            background: #159447;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #e4f7ea;
+            color: #17663a;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        @media (max-width: 520px) {
+            .verification-card {
+                padding: 22px;
+            }
+
+            header {
+                padding: 16px 4%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="brand" href="index.html">StudentPlug</a>
+        <a href="index.html">Back to dashboard</a>
+    </header>
+
+    <main>
+        <section class="verification-card" aria-labelledby="pageTitle">
+            <h1 id="pageTitle">Account Verification</h1>
+            <p class="intro">
+                Submit a supporting document for administrator review. Approved
+                accounts receive a verification badge on their profile and service listings.
+            </p>
+
+            <div id="verificationMessage" class="status-message" role="status" aria-live="polite">
+                Checking your account...
+            </div>
+            <div id="rejectionMessage" class="status-message error" hidden></div>
+
+            <form id="verificationForm" hidden>
+                <label for="documentType">Document type</label>
+                <select id="documentType" required>
+                    <option value="">Choose a document</option>
+                    <option value="student_id">Student ID card</option>
+                    <option value="school_letter">School admission or enrollment letter</option>
+                    <option value="government_id">Government-issued ID</option>
+                    <option value="business_registration">Business registration document</option>
+                </select>
+
+                <label for="verificationDocument">Supporting document</label>
+                <input
+                    id="verificationDocument"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    required
+                >
+                <p class="help-text">
+                    PDF, JPG, or PNG only; maximum file size is 5 MB. Documents are private
+                    and can only be accessed by you and authorized administrators.
+                </p>
+
+                <button id="submitVerification" type="submit">Submit for Review</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+        const supabaseClient = window.supabase
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+        const verificationMessage = document.getElementById("verificationMessage");
+        const rejectionMessage = document.getElementById("rejectionMessage");
+        const verificationForm = document.getElementById("verificationForm");
+        const submitButton = document.getElementById("submitVerification");
+        let currentUser = null;
+        let accountType = null;
+
+        function showVerificationMessage(message, isError = false) {
+            verificationMessage.textContent = message;
+            verificationMessage.classList.toggle("error", isError);
+            verificationMessage.hidden = false;
+        }
+
+        async function loadVerificationStatus() {
+            if (!supabaseClient) {
+                showVerificationMessage("Unable to connect to Supabase. Refresh and try again.", true);
+                return;
+            }
+
+            const {
+                data: { session },
+                error: sessionError
+            } = await supabaseClient.auth.getSession();
+            if (sessionError) throw sessionError;
+            if (!session) {
+                window.location.href = "../login.html";
+                return;
+            }
+            currentUser = session.user;
+
+            const { data: profile, error: profileError } = await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", currentUser.id)
+                .maybeSingle();
+            if (profileError) throw profileError;
+            if (!profile || !["student", "employer"].includes(profile.role)) {
+                showVerificationMessage("Only student and employer accounts can request verification.", true);
+                return;
+            }
+            accountType = profile.role;
+
+            const { data: verified, error: verifiedError } = await supabaseClient
+                .from("verified_accounts")
+                .select("user_id")
+                .eq("user_id", currentUser.id)
+                .maybeSingle();
+            if (verifiedError) throw verifiedError;
+            if (verified) {
+                verificationForm.hidden = true;
+                showVerificationMessage("Your account is verified.");
+                return;
+            }
+
+            const { data: requests, error: requestsError } = await supabaseClient
+                .from("verification_requests")
+                .select("status, admin_note")
+                .eq("user_id", currentUser.id)
+                .order("submitted_at", { ascending: false })
+                .limit(1);
+            if (requestsError) throw requestsError;
+
+            const latestRequest = requests?.[0];
+            if (latestRequest?.status === "pending") {
+                verificationForm.hidden = true;
+                showVerificationMessage("Your verification request is being reviewed.");
+                return;
+            }
+
+            verificationForm.hidden = false;
+            if (latestRequest?.status === "rejected") {
+                rejectionMessage.textContent =
+                    `Your previous request was not approved: ${latestRequest.admin_note || "Please submit a new supporting document."}`;
+                rejectionMessage.hidden = false;
+                showVerificationMessage("You can submit a new document for review.");
+            } else {
+                showVerificationMessage("No verification request has been submitted for this account.");
+            }
+        }
+
+        verificationForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!currentUser || !accountType) return;
+
+            const file = document.getElementById("verificationDocument").files[0];
+            const documentType = document.getElementById("documentType").value;
+            const allowedTypes = new Set([
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+            ]);
+
+            if (!file || !allowedTypes.has(file.type) || file.size > 5 * 1024 * 1024) {
+                showVerificationMessage("Choose a PDF, JPG, or PNG file no larger than 5 MB.", true);
+                return;
+            }
+
+            submitButton.disabled = true;
+            showVerificationMessage("Uploading your document...");
+            const extensionByType = {
+                "application/pdf": "pdf",
+                "image/jpeg": "jpg",
+                "image/png": "png"
+            };
+            const documentPath =
+                `${currentUser.id}/${crypto.randomUUID()}.${extensionByType[file.type]}`;
+
+            try {
+                const { error: uploadError } = await supabaseClient.storage
+                    .from("verification-documents")
+                    .upload(documentPath, file, {
+                        contentType: file.type,
+                        upsert: false
+                    });
+                if (uploadError) throw uploadError;
+
+                const { error: insertError } = await supabaseClient
+                    .from("verification_requests")
+                    .insert({
+                        user_id: currentUser.id,
+                        account_type: accountType,
+                        document_type: documentType,
+                        document_path: documentPath
+                    });
+
+                if (insertError) {
+                    const { error: cleanupError } = await supabaseClient.storage
+                        .from("verification-documents")
+                        .remove([documentPath]);
+                    if (cleanupError) {
+                        console.error("Unable to remove unsubmitted verification document:", cleanupError);
+                    }
+                    throw insertError;
+                }
+
+                verificationForm.reset();
+                verificationForm.hidden = true;
+                rejectionMessage.hidden = true;
+                showVerificationMessage("Your verification request was submitted successfully.");
+            } catch (error) {
+                console.error("Unable to submit verification request:", error);
+                showVerificationMessage(error.message || "Unable to submit your request.", true);
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+
+        if (supabaseClient) {
+            loadVerificationStatus().catch(error => {
+                console.error("Unable to load account verification:", error);
+                showVerificationMessage(error.message || "Unable to load your verification status.", true);
+            });
+        } else {
+            showVerificationMessage("Unable to connect to Supabase. Refresh and try again.", true);
+        }
+    </script>
+</body>
+</html>

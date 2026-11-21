@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commission & Revenue | StudentPlug</title>
+    <style>
+        * { box-sizing:border-box; }
+        body { margin:0; background:#f4f7f5; font-family:Arial,sans-serif; color:#173d29; }
+        .revenue-container { max-width:1400px; margin:35px auto; padding:20px; }
+        .page-header { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:30px; }
+        .page-header p { color:#849087; }
+        .page-header a { color:#159447; text-decoration:none; font-weight:bold; }
+        .revenue-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:17px; }
+        .revenue-card { background:white; border:1px solid #e5ece7; border-radius:12px; padding:23px; }
+        .revenue-card span { color:#849087; font-size:13px; }
+        .revenue-card h2 { color:#159447; margin:10px 0 0; }
+        .revenue-panel { background:white; border:1px solid #e5ece7; border-radius:12px; padding:25px; margin-top:25px; }
+        .fee-row { display:flex; justify-content:space-between; align-items:center; gap:15px; padding:15px 0; border-bottom:1px solid #edf1ee; }
+        .fee-row:last-child { border-bottom:none; }
+        .fee-row strong { color:#159447; }
+        #revenueStatus { color:#c83232; }
+        @media(max-width:800px){.revenue-grid{grid-template-columns:repeat(2,1fr)}.page-header{align-items:flex-start;flex-direction:column}}@media(max-width:500px){.revenue-grid{grid-template-columns:1fr}.revenue-container{padding:12px}}
+    </style>
+</head>
+<body>
+<main class="revenue-container">
+    <header class="page-header"><div><h1>Commission &amp; Revenue Centre</h1><p>Monitor platform commissions and marketplace revenue.</p></div><a href="finance.html">← Financial Control Centre</a></header>
+    <p id="revenueStatus"></p>
+    <section class="revenue-grid">
+        <div class="revenue-card"><span>Gross Order Volume</span><h2 id="grossVolume">₦0.00</h2></div>
+        <div class="revenue-card"><span>Commission Revenue</span><h2 id="commissionRevenue">₦0.00</h2></div>
+        <div class="revenue-card"><span>Seller Payouts</span><h2 id="sellerPayouts">₦0.00</h2></div>
+        <div class="revenue-card"><span>Platform Fee</span><h2 id="platformFee">0%</h2></div>
+    </section>
+    <section class="revenue-panel">
+        <h2>Revenue Breakdown</h2>
+        <div class="fee-row"><span>Held commissions</span><strong id="heldCommission">₦0.00</strong></div>
+        <div class="fee-row"><span>Disputed commissions</span><strong id="disputedCommission">₦0.00</strong></div>
+        <div class="fee-row"><span>Completed payments</span><strong id="completedPayments">0</strong></div>
+        <div class="fee-row"><span>Held payments</span><strong id="heldPayments">0</strong></div>
+        <div class="fee-row"><span>Disputed payments</span><strong id="disputedPayments">0</strong></div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL="https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY="sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    function formatNaira(kobo){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:2}).format(Number(kobo||0)/100);}
+    async function loadRevenue(){
+        const status=document.getElementById("revenueStatus");status.textContent="";
+        const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+        if(sessionError||!session){window.location.href="../login.html";return;}
+        const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+        if(profileError||profile?.role!=="admin"){alert("Administrator access required.");window.location.href="../login.html";return;}
+        const {data,error}=await supabaseClient.rpc("admin_get_studentplug_revenue");
+        if(error){status.textContent=error.message;return;}
+        document.getElementById("grossVolume").textContent=formatNaira(data.gross_order_volume_kobo);
+        document.getElementById("commissionRevenue").textContent=formatNaira(data.commission_revenue_kobo);
+        document.getElementById("sellerPayouts").textContent=formatNaira(data.seller_payouts_kobo);
+        document.getElementById("platformFee").textContent=(data.platform_fee_percent||0)+"%";
+        document.getElementById("heldCommission").textContent=formatNaira(data.held_commissions_kobo);
+        document.getElementById("disputedCommission").textContent=formatNaira(data.disputed_commissions_kobo);
+        document.getElementById("completedPayments").textContent=data.completed_payments;
+        document.getElementById("heldPayments").textContent=data.held_payments;
+        document.getElementById("disputedPayments").textContent=data.disputed_payments;
+    }
+    loadRevenue();
+</script>
+</body>
+</html>

@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Services | StudentPlug</title>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="seller-reputation.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f8f6;
+            color: #183528;
+        }
+
+        .services-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 250px;
+            background: #103d28;
+            color: white;
+            padding: 30px 22px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 50px;
+        }
+
+        .sidebar-close,
+        .menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #cbd8d0;
+            border-radius: 8px;
+            background: transparent;
+            color: #183528;
+            cursor: pointer;
+        }
+
+        .sidebar-close {
+            border-color: rgba(255, 255, 255, 0.45);
+            color: white;
+            width: 38px;
+            height: 38px;
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .logo span {
+            color: #56d98b;
+        }
+
+        .menu-label {
+            font-size: 11px;
+            color: #a7c4b3;
+            margin-bottom: 18px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sidebar nav a,
+        .sidebar-bottom a {
+            text-decoration: none;
+            color: #d5e8dc;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: block;
+        }
+
+        .sidebar nav a.active,
+        .sidebar nav a:hover {
+            background: #159447;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .sidebar-bottom p {
+            color: #a7c4b3;
+            font-size: 11px;
+            margin-top: 20px;
+        }
+
+        /* MAIN */
+        .main-content {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            padding: 35px 5%;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .menu-toggle {
+            width: 42px;
+            height: 42px;
+            flex: 0 0 auto;
+        }
+
+        .menu-toggle span,
+        .menu-toggle span::before,
+        .menu-toggle span::after {
+            display: block;
+            width: 19px;
+            height: 2px;
+            border-radius: 2px;
+            background: #183528;
+        }
+
+        .menu-toggle span {
+            position: relative;
+        }
+
+        .menu-toggle span::before,
+        .menu-toggle span::after {
+            content: "";
+            position: absolute;
+            left: 0;
+        }
+
+        .menu-toggle span::before { top: -6px; }
+        .menu-toggle span::after { top: 6px; }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 53, 40, 0.55);
+            z-index: 998;
+        }
+
+        .sidebar-overlay.show {
+            display: block;
+        }
+
+        .topbar h2 {
+            font-size: 22px;
+        }
+
+        .topbar p {
+            color: #819188;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #159447;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            overflow: hidden;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* HERO */
+        .marketplace-hero {
+            background: #103d28;
+            color: white;
+            border-radius: 17px;
+            padding: 45px;
+            margin-bottom: 25px;
+        }
+
+        .hero-tag {
+            color: #72e79b;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .marketplace-hero h1 {
+            font-size: 34px;
+            margin: 17px 0;
+        }
+
+        .marketplace-hero p {
+            color: #c5dfd0;
+            max-width: 520px;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .marketplace-hero button {
+            margin-top: 25px;
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .marketplace-hero button:hover {
+            background: #127c3b;
+        }
+
+        /* STATS */
+        .market-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid #e8eee9;
+        }
+
+        .stat-card span {
+            color: #819188;
+            font-size: 13px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+            color: #159447;
+            margin-top: 12px;
+        }
+
+        /* SEARCH */
+        .marketplace-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .search-box {
+            flex: 1;
+        }
+
+        .marketplace-controls input,
+        .marketplace-controls select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #dce6df;
+            background: white;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .marketplace-controls select {
+            max-width: 190px;
+        }
+
+        /* LISTINGS */
+        .listings-section,
+        .orders-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            margin-bottom: 22px;
+        }
+
+        .section-title h2 {
+            font-size: 20px;
+            margin-bottom: 7px;
+        }
+
+        .section-title p {
+            font-size: 13px;
+            color: #819188;
+        }
+
+        .section-action {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #159447;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.18s ease, transform 0.18s ease;
+        }
+
+        .section-action:hover {
+            background: #127c3b;
+            transform: translateY(-1px);
+        }
+
+        .orders-payment-note {
+            max-width: 72ch;
+            margin-top: 12px;
+            padding: 12px 14px;
+            border: 1px solid #dce6df;
+            border-radius: 8px;
+            background: #f5faf6;
+            color: #52635a;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .service-card {
+            background: white;
+            border: 1px solid #e8eee9;
+            border-radius: 13px;
+            padding: 22px;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .service-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px #103d2810;
+        }
+
+        .service-category {
+            display: inline-block;
+            width: fit-content;
+            background: #e8f7ed;
+            color: #159447;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 7px 11px;
+            border-radius: 20px;
+        }
+
+        .service-card h3 {
+            margin: 17px 0 10px;
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .service-card p {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #819188;
+        }
+
+        .service-seller {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #819188;
+        }
+
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 6px;
+            padding: 3px 7px;
+            border-radius: 20px;
+            background: #e4f7ea;
+            color: #17663a;
+            font-size: 10px;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        .service-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: auto;
+            padding-top: 17px;
+            border-top: 1px solid #edf1ee;
+        }
+
+        .service-card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .service-price {
+            font-size: 18px;
+            font-weight: bold;
+            color: #159447;
+        }
+
+        .view-service-btn {
+            background: #103d28;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .view-service-btn:hover {
+            background: #159447;
+        }
+
+        .save-service-btn {
+            border: 1px solid #dce5df;
+            border-radius: 6px;
+            background: white;
+            color: #159447;
+            padding: 9px 11px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .save-service-btn[aria-pressed="true"] {
+            border-color: #159447;
+            background: #edf8f0;
+        }
+
+        .save-service-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .report-content-btn {
+            background: white;
+            color: #52635a;
+            border: 1px solid #dce5df;
+            padding: 9px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .report-content-btn:hover {
+            color: #103d28;
+            border-color: #159447;
+        }
+
+        .payment-notice {
+            display: none;
+            margin: 0 0 20px;
+            padding: 14px 16px;
+            border: 1px solid #dce5df;
+            border-radius: 10px;
+            background: #f5faf6;
+            color: #103d28;
+            font-size: 14px;
+        }
+
+        .payment-notice.visible {
+            display: block;
+        }
+
+        .payment-notice.error {
+            border-color: #f1c7c7;
+            background: #fff7f7;
+            color: #a32020;
+        }
+
+        .funds-status {
+            display: block;
+            margin-top: 5px;
+            color: #52635a;
+            font-size: 12px;
+        }
+
+        .loading-text {
+            color: #819188;
+            font-size: 13px;
+            padding: 20px 0;
+        }
+
+        /* ORDERS TABLE */
+        .orders-table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e8eee9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th,
+        td {
+            padding: 17px;
+            text-align: left;
+            border-bottom: 1px solid #edf1ee;
+            font-size: 13px;
+        }
+
+        th {
+            color: #819188;
+            background: #f9fbf9;
+        }
+
+        td {
+            color: #53665b;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 7px 10px;
+            background: #e8f7ed;
+            color: #159447;
+            border-radius: 20px;
+            font-size: 11px;
+            text-transform: capitalize;
+            font-weight: bold;
+        }
+
+        .order-action {
+            display: inline-block;
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 2px;
+            font-size: 11px;
+        }
+
+        .order-action-link {
+            text-decoration: none;
+        }
+
+        .order-action.cancel {
+            background: #d93025;
+        }
+
+        /* MODALS */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #00000075;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 520px;
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            position: relative;
+            margin: auto;
+        }
+
+        .modal-content h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .modal-content > p {
+            color: #819188;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 18px;
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            border: none;
+            background: none;
+            font-size: 27px;
+            cursor: pointer;
+            color: #819188;
+        }
+
+        .category-label {
+            color: #159447;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .detail-price {
+            color: #159447;
+            font-size: 25px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .seller-info {
+            margin-top: 10px;
+        }
+
+        .detail-actions {
+            display: grid;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .detail-actions #saveDetailServiceBtn {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            background: #e8f6ec;
+            color: #159447;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .detail-actions #contactSellerBtn {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            background: white;
+            color: #159447;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .detail-actions #orderServiceBtn {
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 9px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dce6df;
+            border-radius: 7px;
+            outline: none;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #159447;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .modal-content form button,
+        #orderServiceBtn {
+            width: 100%;
+            padding: 14px;
+            background: #159447;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .modal-content button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #createServiceMessage,
+        #orderMessage {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #159447;
+        }
+
+        /* MOBILE */
+        @media(max-width: 1100px) {
+            .services-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 850px) {
+            .sidebar {
+                left: -270px;
+                top: 0;
+                bottom: 0;
+                width: 250px;
+                height: 100vh;
+                overflow-y: auto;
+                z-index: 999;
+                padding: 25px 22px;
+                transition: left 0.25s ease;
+                box-shadow: 4px 0 24px rgba(24, 53, 40, 0.2);
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar-close,
+            .menu-toggle {
+                display: inline-flex;
+            }
+
+            .logo {
+                margin-bottom: 40px;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 25px 4%;
+            }
+        }
+
+        @media(max-width: 600px) {
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .market-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .marketplace-controls {
+                flex-direction: column;
+            }
+
+            .marketplace-controls select {
+                max-width: none;
+            }
+
+            .marketplace-hero {
+                padding: 28px;
+            }
+
+            .marketplace-hero h1 {
+                font-size: 27px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="services-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span>Student</span>Plug
+            </div>
+            <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <p class="menu-label">MENU</p>
+
+        <nav>
+            <a href="index.html">Overview</a>
+            <a href="jobs.html">Find Jobs</a>
+            <a href="services.html" class="active">Services Marketplace</a>
+            <a href="saved-services.html">Saved Services</a>
+            <a href="orders.html">My Orders</a>
+            <a href="wallet.html">My Wallet</a>
+            <a href="profile.html">My Profile</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="#" id="logoutBtn">Log Out</a>
+            <p>Your Campus. Your Skills. Your Money.</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu">
+                    <span aria-hidden="true"></span>
+                </button>
+                <div>
+                    <h2>Services Marketplace</h2>
+                    <p>Discover student talent or earn from your skills.</p>
+                </div>
+            </div>
+
+            <div class="user-avatar" id="userAvatar">S</div>
+        </header>
+
+        <!-- HERO -->
+        <section class="marketplace-hero">
+            <div>
+                <span class="hero-tag">STUDENTPLUG MARKETPLACE</span>
+
+                <h1>Your Skills Can Make You Money.</h1>
+
+                <p>
+                    Discover talented students offering professional
+                    services or turn your own skills into income.
+                </p>
+
+                <button id="openCreateService">
+                    + Offer a Service
+                </button>
+            </div>
+        </section>
+
+        <div id="paymentReturnMessage" class="payment-notice" role="status" aria-live="polite"></div>
+        <div id="savedServicesNotice" class="payment-notice" role="status" aria-live="polite"></div>
+
+        <!-- STATS -->
+        <section class="market-stats">
+            <div class="stat-card">
+                <span>Available Services</span>
+                <h2 id="serviceCount">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>My Services</span>
+                <h2 id="myServiceCount">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>My Orders</span>
+                <h2 id="myOrderCount">0</h2>
+            </div>
+        </section>
+
+        <!-- SEARCH -->
+        <section class="marketplace-controls">
+            <div class="search-box">
+                <input
+                    type="search"
+                    id="searchServices"
+                    placeholder="Search for services..."
+                >
+            </div>
+
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+                <option value="Graphic Design">Graphic Design</option>
+                <option value="Web Development">Web Development</option>
+                <option value="Writing">Writing</option>
+                <option value="Video Editing">Video Editing</option>
+                <option value="Photography">Photography</option>
+                <option value="Tutoring">Tutoring</option>
+                <option value="Social Media">Social Media</option>
+                <option value="Fashion">Fashion</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <select id="priceFilter">
+                <option value="">Any Price</option>
+                <option value="5000">Under ₦5,000</option>
+                <option value="10000">Under ₦10,000</option>
+                <option value="20000">Under ₦20,000</option>
+            </select>
+        </section>
+
+        <!-- SERVICE LISTINGS -->
+        <section class="listings-section">
+            <div class="section-title">
+                <div>
+                    <h2>Explore Services</h2>
+                    <p>Find the right student talent for your needs.</p>
+                </div>
+            </div>
+
+            <div id="servicesGrid" class="services-grid">
+                <p class="loading-text">Loading services...</p>
+            </div>
+        </section>
+
+        <!-- MY SERVICES -->
+        <section class="listings-section">
+            <div class="section-title">
+                <div>
+                    <h2>My Services</h2>
+                    <p>Manage the services you offer.</p>
+                    <a class="section-action" href="my-services.html">
+                        Open service management
+                    </a>
+                </div>
+            </div>
+
+            <div id="myServicesGrid" class="services-grid">
+                <p class="loading-text">Loading your services...</p>
+            </div>
+        </section>
+
+        <!-- MY ORDERS -->
+        <section class="orders-section">
+            <div class="section-title">
+                <div>
+                    <h2>My Orders</h2>
+                    <p>Track orders you have placed or received.</p>
+                    <p class="orders-payment-note">
+                        Payments stay held until the buyer approves the seller's
+                        delivery. The seller's net share is then credited to
+                        their StudentPlug wallet.
+                    </p>
+                    <a class="section-action" href="orders.html">Open My Orders</a>
+                </div>
+            </div>
+
+            <div class="orders-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Role</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="ordersTable">
+                        <tr>
+                            <td colspan="6">Loading orders...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+<!-- CREATE SERVICE MODAL -->
+<div class="modal" id="createServiceModal">
+    <div class="modal-content">
+        <button class="close-modal" id="closeCreateModal">&times;</button>
+
+        <h2>Offer a New Service</h2>
+        <p>Tell customers what you can do for them.</p>
+
+        <form id="createServiceForm">
+            <div class="form-group">
+                <label>Service Title</label>
+                <input
+                    type="text"
+                    id="serviceTitle"
+                    maxlength="100"
+                    required
+                    placeholder="e.g. Professional Logo Design"
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <select id="serviceCategory" required>
+                    <option value="">Select category</option>
+                    <option value="Graphic Design">Graphic Design</option>
+                    <option value="Web Development">Web Development</option>
+                    <option value="Writing">Writing</option>
+                    <option value="Video Editing">Video Editing</option>
+                    <option value="Photography">Photography</option>
+                    <option value="Tutoring">Tutoring</option>
+                    <option value="Social Media">Social Media</option>
+                    <option value="Fashion">Fashion</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Service Description</label>
+                <textarea
+                    id="serviceDescription"
+                    rows="5"
+                    maxlength="2000"
+                    required
+                    placeholder="Explain what customers will receive..."
+                ></textarea>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Price (₦)</label>
+                    <input
+                        type="number"
+                        id="servicePrice"
+                        min="100"
+                        step="100"
+                        required
+                        placeholder="5000"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Delivery Time (Days)</label>
+                    <input
+                        type="number"
+                        id="deliveryDays"
+                        min="1"
+                        max="90"
+                        value="3"
+                        required
+                    >
+                </div>
+            </div>
+
+            <button type="submit" id="publishServiceBtn">
+                Publish Service
+            </button>
+
+            <p id="createServiceMessage"></p>
+        </form>
+    </div>
+</div>
+
+<!-- SERVICE DETAILS MODAL -->
+<div class="modal" id="serviceDetailsModal">
+    <div class="modal-content">
+        <button class="close-modal" id="closeDetailsModal">&times;</button>
+
+        <span class="category-label" id="detailCategory"></span>
+        <h2 id="detailTitle"></h2>
+        <p class="seller-info" id="detailSeller"></p>
+        <div id="detailSellerVerification"></div>
+        <div id="detailReputation"></div>
+
+        <div class="detail-price" id="detailPrice"></div>
+
+        <p id="detailDescription"></p>
+        <p id="detailDelivery"></p>
+        <p id="detailRevisions"></p>
+
+        <div class="detail-actions">
+            <button
+                type="button"
+                id="saveDetailServiceBtn"
+                aria-pressed="false"
+            >
+                ♡ Save Service
+            </button>
+            <button type="button" id="contactSellerBtn">
+                Contact Seller
+            </button>
+            <button type="button" id="orderServiceBtn">
+                Order This Service
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ORDER MODAL -->
+<div class="modal" id="orderModal">
+    <div class="modal-content">
+        <button class="close-modal" id="closeOrderModal">&times;</button>
+
+        <h2>Place Your Order</h2>
+        <p>Tell the service provider what you need.</p>
+
+        <form id="orderForm">
+            <div class="form-group">
+                <label>Order Requirements</label>
+                <textarea
+                    id="orderRequirements"
+                    rows="5"
+                    maxlength="2000"
+                    required
+                    placeholder="Describe what you want the service provider to do..."
+                ></textarea>
+            </div>
+
+            <p>Pay securely with Paystack. Your payment stays held until you approve the seller's delivery.</p>
+
+            <button type="submit" id="placeOrderBtn">
+                Continue to Paystack
+            </button>
+
+            <p id="orderMessage"></p>
+        </form>
+    </div>
+</div>
+
+<script src="account-avatar.js"></script>
+<script src="saved-services.js"></script>
+<script src="seller-reputation.js"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let currentUser = null;
+    let selectedService = null;
+    let allServices = [];
+    let myServices = [];
+    let allOrders = [];
+    let savedServicesController = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const sidebar = document.getElementById("sidebar");
+        const sidebarOverlay = document.getElementById("sidebarOverlay");
+        const menuToggle = document.getElementById("menuToggle");
+        const sidebarClose = document.getElementById("sidebarClose");
+        const mobileMenu = window.matchMedia("(max-width: 850px)");
+
+        function closeSidebar() {
+            sidebar.classList.remove("open");
+            sidebarOverlay.classList.remove("show");
+            sidebar.setAttribute("aria-hidden", String(mobileMenu.matches));
+            menuToggle.setAttribute("aria-expanded", "false");
+            menuToggle.setAttribute("aria-label", "Open navigation menu");
+        }
+
+        function updateSidebarForViewport() {
+            if (!mobileMenu.matches) {
+                sidebar.classList.remove("open");
+                sidebarOverlay.classList.remove("show");
+                sidebar.setAttribute("aria-hidden", "false");
+                menuToggle.setAttribute("aria-expanded", "false");
+            } else {
+                sidebar.setAttribute("aria-hidden", String(!sidebar.classList.contains("open")));
+            }
+        }
+
+        menuToggle.addEventListener("click", () => {
+            const isOpen = sidebar.classList.toggle("open");
+            sidebarOverlay.classList.toggle("show", isOpen);
+            sidebar.setAttribute("aria-hidden", String(!isOpen));
+            menuToggle.setAttribute("aria-expanded", String(isOpen));
+            menuToggle.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+        });
+        sidebarClose.addEventListener("click", closeSidebar);
+        sidebarOverlay.addEventListener("click", closeSidebar);
+        sidebar.querySelectorAll("nav a").forEach(link => link.addEventListener("click", closeSidebar));
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeSidebar();
+        });
+        mobileMenu.addEventListener("change", updateSidebarForViewport);
+        updateSidebarForViewport();
+
+        const servicesGrid = document.getElementById("servicesGrid");
+
+        if (!supabaseClient) {
+            servicesGrid.textContent =
+                "Unable to connect to Supabase. Check your internet connection and reload.";
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error) {
+            console.error("Session error:", error);
+            servicesGrid.textContent = `Unable to verify your session: ${error.message}`;
+            return;
+        }
+
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        currentUser = data.session.user;
+
+        const avatarEl = document.getElementById("userAvatar");
+        const accountName = currentUser.user_metadata?.full_name || currentUser.email || "Student";
+        window.setAccountAvatar(avatarEl, null, accountName);
+
+        const { data: accountProfile, error: accountProfileError } = await supabaseClient
+            .from("profiles")
+            .select("profile_image_url")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (accountProfileError) {
+            console.error("Unable to load your profile picture:", accountProfileError);
+        } else {
+            window.setAccountAvatar(
+                avatarEl,
+                accountProfile?.profile_image_url,
+                accountName,
+                `${accountName}'s profile picture`
+            );
+        }
+
+        setupEvents();
+
+        savedServicesController = window.createSavedServicesController(
+            supabaseClient,
+            currentUser.id
+        );
+        try {
+            await savedServicesController.load();
+        } catch (savedError) {
+            console.error("Unable to load saved services:", savedError);
+            showSavedServicesNotice(
+                `Saved services are unavailable: ${savedError.message}`,
+                true
+            );
+            savedServicesController = null;
+        }
+
+        await loadMarketplace();
+        const requestedServiceId = new URLSearchParams(location.search).get("service");
+        if (requestedServiceId) showServiceDetails(requestedServiceId);
+        await loadMyServices();
+        await loadOrders();
+        await handleServicePaymentReturn();
+    });
+
+    // =================================
+    // EVENT LISTENERS
+    // =================================
+    function setupEvents() {
+        document.getElementById("openCreateService")
+            .addEventListener("click", () => {
+                location.href = "create-service.html";
+            });
+
+        document.getElementById("closeCreateModal")
+            .addEventListener("click", () => closeModal("createServiceModal"));
+
+        document.getElementById("closeDetailsModal")
+            .addEventListener("click", () => closeModal("serviceDetailsModal"));
+
+        document.getElementById("closeOrderModal")
+            .addEventListener("click", () => closeModal("orderModal"));
+
+        document.getElementById("createServiceForm")
+            .addEventListener("submit", createService);
+
+        document.getElementById("orderForm")
+            .addEventListener("submit", placeOrder);
+
+        document.getElementById("orderServiceBtn")
+            .addEventListener("click", () => {
+                if (!selectedService) return;
+
+                if (selectedService.seller_id === currentUser.id) {
+                    alert("You cannot order your own service.");
+                    return;
+                }
+
+                closeModal("serviceDetailsModal");
+                openModal("orderModal");
+            });
+
+        document.getElementById("saveDetailServiceBtn")
+            .addEventListener("click", event => {
+                if (!selectedService) return;
+                saveService(
+                    selectedService.id,
+                    selectedService.title,
+                    event.currentTarget
+                );
+            });
+
+        document.getElementById("contactSellerBtn")
+            .addEventListener("click", () => {
+                if (
+                    !selectedService ||
+                    selectedService.seller_id === currentUser.id
+                ) {
+                    return;
+                }
+
+                location.href =
+                    `messages.html?user=${encodeURIComponent(selectedService.seller_id)}`;
+            });
+
+        document.getElementById("searchServices")
+            .addEventListener("input", filterServices);
+
+        document.getElementById("categoryFilter")
+            .addEventListener("change", filterServices);
+
+        document.getElementById("priceFilter")
+            .addEventListener("change", filterServices);
+
+        document.getElementById("logoutBtn")
+            .addEventListener("click", logout);
+
+        // Close modal when clicking outside modal-content
+        document.querySelectorAll(".modal").forEach(modal => {
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) {
+                    closeModal(modal.id);
+                }
+            });
+        });
+    }
+
+    function showSavedServicesNotice(message, isError) {
+        const notice = document.getElementById("savedServicesNotice");
+        notice.textContent = message;
+        notice.classList.toggle("visible", Boolean(message));
+        notice.classList.toggle("error", Boolean(isError));
+    }
+
+    // =================================
+    // LOAD MARKETPLACE
+    // =================================
+    async function loadMarketplace() {
+        const grid = document.getElementById("servicesGrid");
+        grid.innerHTML = '<p class="loading-text">Loading services...</p>';
+
+        const { data, error } = await supabaseClient
+            .from("services")
+            .select("*")
+            .eq("status", "active")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error(error);
+            grid.textContent = "Unable to load services.";
+            return;
+        }
+
+        allServices = data || [];
+
+        const sellerIds = [...new Set(
+            allServices.map(service => service.seller_id)
+        )];
+
+        let sellerProfiles = [];
+
+        if (sellerIds.length) {
+            const { data: profiles, error: profileError } =
+                await supabaseClient
+                    .from("service_seller_profiles")
+                    .select("id, full_name, university, profile_image_url")
+                    .in("id", sellerIds);
+
+            if (profileError) {
+                console.error("Seller profiles:", profileError);
+            }
+
+            sellerProfiles = profiles || [];
+        }
+
+        const profileMap = {};
+        sellerProfiles.forEach(profile => {
+            profileMap[profile.id] = profile;
+        });
+
+        let verifiedSellerIds = new Set();
+        if (sellerIds.length) {
+            const { data: verifiedSellers, error: verificationError } =
+                await supabaseClient
+                    .from("verified_accounts")
+                    .select("user_id")
+                    .in("user_id", sellerIds);
+
+            if (verificationError) {
+                console.error("Seller verification status:", verificationError);
+                grid.textContent = "Unable to load seller verification status.";
+                return;
+            }
+
+            verifiedSellerIds = new Set(
+                (verifiedSellers || []).map(account => account.user_id)
+            );
+        }
+
+        const reputationBySeller = new Map();
+        let reputationAvailable = true;
+        if (sellerIds.length) {
+            const { data: sellerReputations, error: reputationError } =
+                await supabaseClient
+                    .from("seller_reputation")
+                    .select("seller_id, total_reviews, average_rating, five_star_reviews")
+                    .in("seller_id", sellerIds);
+
+            if (reputationError) {
+                console.error("Seller reputations:", reputationError);
+                reputationAvailable = false;
+            }
+
+            (sellerReputations || []).forEach(reputation => {
+                reputationBySeller.set(reputation.seller_id, reputation);
+            });
+        }
+
+        allServices = allServices.map(service => ({
+            ...service,
+            seller: profileMap[service.seller_id] || null,
+            seller_verified: verifiedSellerIds.has(service.seller_id),
+            seller_reputation_available: reputationAvailable,
+            seller_reputation: reputationBySeller.get(service.seller_id) || null
+        }));
+
+        document.getElementById("serviceCount").textContent = allServices.length;
+
+        filterServices();
+    }
+
+    // =================================
+    // DISPLAY SERVICES
+    // =================================
+    function displayServices(services) {
+        const grid = document.getElementById("servicesGrid");
+        grid.innerHTML = "";
+
+        if (!services.length) {
+            grid.innerHTML =
+                '<p class="loading-text">No services found. Try another search.</p>';
+            return;
+        }
+
+        services.forEach(service => {
+            const card = document.createElement("article");
+            card.className = "service-card";
+
+            const sellerName = service.seller?.full_name || "Student Seller";
+
+            const description = service.description.length > 110
+                ? service.description.substring(0, 110) + "..."
+                : service.description;
+
+            const heading = document.createElement("h3");
+            heading.textContent = service.title;
+
+            const category = document.createElement("span");
+            category.className = "service-category";
+            category.textContent = service.category;
+
+            const descriptionElement = document.createElement("p");
+            descriptionElement.textContent = description;
+
+            const seller = document.createElement("div");
+            seller.className = "service-seller";
+            seller.textContent = `By ${sellerName}`;
+            const reputation = window.createSellerReputationComponent(
+                service.seller_reputation,
+                service.seller_verified,
+                service.seller_reputation_available
+            );
+
+            const bottom = document.createElement("div");
+            bottom.className = "service-bottom";
+
+            const price = document.createElement("span");
+            price.className = "service-price";
+            price.textContent = formatMoney(service.price);
+
+            const viewButton = document.createElement("button");
+            viewButton.className = "view-service-btn";
+            viewButton.textContent = "View Details";
+
+            viewButton.addEventListener("click", () => {
+                showServiceDetails(service.id);
+            });
+
+            const actions = document.createElement("div");
+            actions.className = "service-card-actions";
+            actions.appendChild(viewButton);
+
+            if (service.seller_id !== currentUser.id) {
+                const saveButton = document.createElement("button");
+                saveButton.type = "button";
+                saveButton.className = "save-service-btn";
+                const isSaved = Boolean(
+                    savedServicesController && savedServicesController.has(service.id)
+                );
+                saveButton.setAttribute("aria-pressed", String(isSaved));
+                saveButton.setAttribute(
+                    "aria-label",
+                    `${isSaved ? "Saved" : "Save"} service: ${service.title}`
+                );
+                saveButton.textContent = isSaved ? "♥ Saved" : "♡ Save Service";
+                saveButton.addEventListener("click", () =>
+                    saveService(service.id, service.title, saveButton)
+                );
+                actions.appendChild(saveButton);
+            }
+
+            if (service.seller_id !== currentUser.id) {
+                const reportButton = document.createElement("button");
+                reportButton.className = "report-content-btn";
+                reportButton.type = "button";
+                reportButton.dataset.reportType = "service";
+                reportButton.dataset.reportId = service.id;
+                reportButton.textContent = "Report";
+                actions.appendChild(reportButton);
+            }
+
+            bottom.append(price, actions);
+            card.append(
+                category,
+                heading,
+                descriptionElement,
+                seller,
+                reputation,
+                bottom
+            );
+            grid.appendChild(card);
+        });
+    }
+
+    async function saveService(serviceId, serviceTitle, button) {
+        const { data, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) {
+            window.alert(sessionError.message);
+            return;
+        }
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        button.disabled = true;
+        try {
+            if (!savedServicesController || currentUser.id !== data.session.user.id) {
+                savedServicesController = window.createSavedServicesController(
+                    supabaseClient,
+                    data.session.user.id
+                );
+                await savedServicesController.load();
+            }
+
+            if (savedServicesController.has(serviceId)) {
+                button.setAttribute("aria-pressed", "true");
+                button.setAttribute("aria-label", `Saved service: ${serviceTitle}`);
+                button.textContent = "♥ Saved";
+                window.alert("You have already saved this service.");
+                return;
+            }
+
+            const wasSaved = await savedServicesController.save(serviceId);
+            if (!wasSaved) {
+                button.setAttribute("aria-pressed", "true");
+                button.setAttribute("aria-label", `Saved service: ${serviceTitle}`);
+                button.textContent = "♥ Saved";
+                window.alert("You have already saved this service.");
+                return;
+            }
+
+            button.setAttribute("aria-pressed", "true");
+            button.setAttribute(
+                "aria-label",
+                `Saved service: ${serviceTitle}`
+            );
+            button.textContent = "♥ Saved";
+            window.alert("Service saved successfully!");
+            showSavedServicesNotice("", false);
+        } catch (error) {
+            console.error("Unable to update saved service:", error);
+            showSavedServicesNotice(
+                `Unable to update saved service: ${error.message}`,
+                true
+            );
+            window.alert(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    // =================================
+    // SEARCH AND FILTER
+    // =================================
+    function filterServices() {
+        const search = document
+            .getElementById("searchServices")
+            .value
+            .toLowerCase()
+            .trim();
+
+        const category = document
+            .getElementById("categoryFilter")
+            .value;
+
+        const maxPrice = document
+            .getElementById("priceFilter")
+            .value;
+
+        const filtered = allServices.filter(service => {
+            const matchesSearch =
+                service.title.toLowerCase().includes(search) ||
+                service.description.toLowerCase().includes(search) ||
+                service.category.toLowerCase().includes(search);
+
+            const matchesCategory =
+                !category || service.category === category;
+
+            const matchesPrice =
+                !maxPrice || Number(service.price) < Number(maxPrice);
+
+            return matchesSearch && matchesCategory && matchesPrice;
+        });
+
+        displayServices(filtered);
+    }
+
+    // =================================
+    // SHOW SERVICE DETAILS
+    // =================================
+    function showServiceDetails(serviceId) {
+        selectedService = allServices.find(
+            service => service.id === serviceId
+        );
+
+        if (!selectedService) return;
+
+        document.getElementById("detailTitle").textContent = selectedService.title;
+        document.getElementById("detailCategory").textContent = selectedService.category;
+        document.getElementById("detailSeller").textContent =
+            `Offered by ${selectedService.seller?.full_name || "Student Seller"}`;
+        document.getElementById("detailSellerVerification").textContent =
+            selectedService.seller_verified
+                ? "✓ Verified StudentPlug Seller"
+                : "Unverified account";
+        document.getElementById("detailReputation").replaceChildren(
+            window.createSellerReputationComponent(
+                selectedService.seller_reputation,
+                selectedService.seller_verified,
+                selectedService.seller_reputation_available
+            )
+        );
+        document.getElementById("detailPrice").textContent = formatMoney(selectedService.price);
+        document.getElementById("detailDescription").textContent = selectedService.description;
+        document.getElementById("detailDelivery").textContent =
+            `Estimated delivery: ${selectedService.delivery_days} days`;
+        document.getElementById("detailRevisions").textContent =
+            `${selectedService.revisions || 0} revisions included`;
+
+        const isOwnService = selectedService.seller_id === currentUser.id;
+        const saveButton = document.getElementById("saveDetailServiceBtn");
+        const isSaved = Boolean(
+            savedServicesController &&
+            savedServicesController.has(selectedService.id)
+        );
+        saveButton.style.display = isOwnService ? "none" : "block";
+        saveButton.disabled = false;
+        saveButton.setAttribute("aria-pressed", String(isSaved));
+        saveButton.setAttribute(
+            "aria-label",
+            `${isSaved ? "Saved" : "Save"} service: ${selectedService.title}`
+        );
+        saveButton.textContent = isSaved ? "♥ Saved" : "♡ Save Service";
+        document.getElementById("contactSellerBtn").style.display =
+            isOwnService ? "none" : "block";
+
+        const orderButton = document.getElementById("orderServiceBtn");
+        orderButton.style.display =
+            isOwnService ? "none" : "block";
+
+        openModal("serviceDetailsModal");
+    }
+
+    // =================================
+    // CREATE SERVICE
+    // =================================
+    async function createService(event) {
+        event.preventDefault();
+
+        const button = document.getElementById("publishServiceBtn");
+        const message = document.getElementById("createServiceMessage");
+
+        try {
+            button.disabled = true;
+            button.textContent = "Publishing...";
+            message.style.color = "#159447";
+
+            const title = document.getElementById("serviceTitle").value.trim();
+            const category = document.getElementById("serviceCategory").value;
+            const description = document.getElementById("serviceDescription").value.trim();
+            const price = Number(document.getElementById("servicePrice").value);
+            const deliveryDays = Number(document.getElementById("deliveryDays").value);
+
+            if (title.length < 5) {
+                throw new Error("Service title must contain at least 5 characters.");
+            }
+
+            if (description.length < 20) {
+                throw new Error("Please provide a more detailed description.");
+            }
+
+            if (!Number.isFinite(price) || price < 100) {
+                throw new Error("Minimum service price is ₦100.");
+            }
+
+            if (!Number.isInteger(deliveryDays) || deliveryDays < 1 || deliveryDays > 90) {
+                throw new Error("Delivery time must be between 1 and 90 days.");
+            }
+
+            const { error } = await supabaseClient
+                .from("services")
+                .insert({
+                    seller_id: currentUser.id,
+                    title,
+                    category,
+                    description,
+                    price,
+                    delivery_days: deliveryDays,
+                    status: "active"
+                });
+
+            if (error) throw error;
+
+            message.textContent = "Your service has been published!";
+            document.getElementById("createServiceForm").reset();
+
+            await loadMarketplace();
+            await loadMyServices();
+
+            setTimeout(() => {
+                closeModal("createServiceModal");
+                message.textContent = "";
+            }, 1000);
+
+        } catch (error) {
+            console.error(error);
+            message.textContent = error.message || "Unable to publish service.";
+            message.style.color = "#d93025";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Publish Service";
+        }
+    }
+
+    // =================================
+    // LOAD MY SERVICES
+    // =================================
+    async function loadMyServices() {
+        const grid = document.getElementById("myServicesGrid");
+
+        const { data, error } = await supabaseClient
+            .from("services")
+            .select("*")
+            .eq("seller_id", currentUser.id)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error(error);
+            grid.textContent = "Unable to load your services.";
+            return;
+        }
+
+        myServices = data || [];
+        document.getElementById("myServiceCount").textContent = myServices.length;
+        grid.innerHTML = "";
+
+        if (!myServices.length) {
+            grid.innerHTML =
+                '<p class="loading-text">You have not published any services yet.</p>';
+            return;
+        }
+
+        myServices.forEach(service => {
+            const card = document.createElement("article");
+            card.className = "service-card";
+
+            const category = document.createElement("span");
+            category.className = "service-category";
+            category.textContent = service.category;
+
+            const title = document.createElement("h3");
+            title.textContent = service.title;
+
+            const description = document.createElement("p");
+            description.textContent = service.description;
+
+            const price = document.createElement("div");
+            price.className = "service-price";
+            price.style.marginTop = "15px";
+            price.textContent = formatMoney(service.price);
+
+            const status = document.createElement("p");
+            status.className = "service-seller";
+            status.textContent = `Status: ${service.status}`;
+
+            const button = document.createElement("button");
+            button.className = "view-service-btn";
+            button.style.marginTop = "15px";
+            button.textContent =
+                service.status === "active" ? "Pause Service" : "Activate Service";
+
+            button.addEventListener("click", () => {
+                toggleServiceStatus(service);
+            });
+
+            card.append(category, title, description, price, status, button);
+            grid.appendChild(card);
+        });
+    }
+
+    // =================================
+    // PAUSE OR ACTIVATE SERVICE
+    // =================================
+    async function toggleServiceStatus(service) {
+        const newStatus = service.status === "active" ? "paused" : "active";
+
+        const { error } = await supabaseClient
+            .from("services")
+            .update({ status: newStatus })
+            .eq("id", service.id)
+            .eq("seller_id", currentUser.id);
+
+        if (error) {
+            console.error(error);
+            alert("Unable to update service.");
+            return;
+        }
+
+        await loadMarketplace();
+        await loadMyServices();
+    }
+
+    // =================================
+    // PLACE ORDER
+    // =================================
+    async function placeOrder(event) {
+        event.preventDefault();
+
+        if (!selectedService) return;
+
+        const button = document.getElementById("placeOrderBtn");
+        const message = document.getElementById("orderMessage");
+
+        try {
+            button.disabled = true;
+            button.textContent = "Starting secure checkout...";
+            message.style.color = "#159447";
+
+            const requirements = document
+                .getElementById("orderRequirements")
+                .value.trim();
+
+            if (requirements.length < 10) {
+                throw new Error("Please describe your order requirements in at least 10 characters.");
+            }
+
+            const callbackUrl = `${window.location.origin}${window.location.pathname}`;
+            const { data, error } = await supabaseClient.functions.invoke("initialize-payment", {
+                body: {
+                    action: "initialize_service_order",
+                    service_id: selectedService.id,
+                    requirements,
+                    callback_url: callbackUrl
+                }
+            });
+            if (error) throw error;
+            if (typeof data?.authorization_url !== "string") {
+                throw new Error("Paystack did not return a checkout link. Try again.");
+            }
+
+            window.location.assign(data.authorization_url);
+
+        } catch (error) {
+            console.error(error);
+            message.textContent = error.message || "Unable to place order.";
+            message.style.color = "#d93025";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Continue to Paystack";
+        }
+    }
+
+    async function handleServicePaymentReturn() {
+        const parameters = new URLSearchParams(window.location.search);
+        const reference = parameters.get("reference") || parameters.get("trxref");
+        if (!reference || !/^SP-[a-zA-Z0-9-]{1,90}$/.test(reference)) return;
+
+        window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}${window.location.hash}`
+        );
+
+        const notice = document.getElementById("paymentReturnMessage");
+        notice.classList.add("visible");
+        notice.classList.remove("error");
+        notice.textContent = "Verifying your Paystack payment...";
+
+        try {
+            const { data, error } = await supabaseClient.functions.invoke("initialize-payment", {
+                body: {
+                    action: "verify_service_order",
+                    reference
+                }
+            });
+            if (error) throw error;
+            if (typeof data?.order_id !== "string") {
+                throw new Error("The payment was verified, but the order confirmation was incomplete.");
+            }
+
+            notice.textContent = "Payment confirmed. Your order is now in My Orders, and the funds stay held until you approve the delivery.";
+            document.getElementById("orderForm").reset();
+            await loadOrders();
+        } catch (error) {
+            console.error("Unable to confirm service payment:", error);
+            notice.classList.add("error");
+            notice.textContent = error.message ||
+                "We could not confirm this payment. Check My Orders before trying again; contact support if you were charged.";
+        }
+    }
+
+    // =================================
+    // LOAD ORDERS
+    // =================================
+    async function loadOrders() {
+        const tbody = document.getElementById("ordersTable");
+
+        const { data, error } = await supabaseClient
+            .from("service_orders")
+            .select("*, services(title)")
+            .or(`buyer_id.eq.${currentUser.id},seller_id.eq.${currentUser.id}`)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error(error);
+            tbody.innerHTML = '<tr><td colspan="6">Unable to load orders.</td></tr>';
+            return;
+        }
+
+        allOrders = data || [];
+        document.getElementById("myOrderCount").textContent = allOrders.length;
+        tbody.innerHTML = "";
+
+        if (!allOrders.length) {
+            tbody.innerHTML = '<tr><td colspan="6">No orders yet.</td></tr>';
+            return;
+        }
+
+        const orderIds = allOrders.map(order => order.id);
+        const [paymentResult, disputeResult] = await Promise.all([
+            supabaseClient
+                .from("service_order_payments")
+                .select("order_id, status, seller_net_kobo")
+                .in("order_id", orderIds),
+            supabaseClient
+                .from("order_disputes")
+                .select("order_id, status")
+                .in("order_id", orderIds)
+        ]);
+        if (paymentResult.error || disputeResult.error) {
+            const loadError = paymentResult.error || disputeResult.error;
+            console.error("Unable to load payment or dispute details:", loadError);
+            tbody.innerHTML = `<tr><td colspan="6">Unable to load payment details: ${escapeHTML(loadError.message)}</td></tr>`;
+            return;
+        }
+        const paymentsByOrder = new Map(
+            (paymentResult.data || []).map(payment => [payment.order_id, payment])
+        );
+        const disputesByOrder = new Map(
+            (disputeResult.data || []).map(dispute => [dispute.order_id, dispute])
+        );
+
+        allOrders.forEach(order => {
+            const tr = document.createElement("tr");
+            const isSeller = order.seller_id === currentUser.id;
+            const role = isSeller ? "Seller" : "Buyer";
+            const serviceTitle = order.services?.title || "Service";
+            const date = new Date(order.created_at).toLocaleDateString();
+
+            const tdTitle = document.createElement("td");
+            tdTitle.textContent = serviceTitle;
+
+            const tdRole = document.createElement("td");
+            tdRole.textContent = role;
+
+            const tdPrice = document.createElement("td");
+            tdPrice.textContent = formatMoney(order.price);
+
+            const tdStatus = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "status-badge";
+            badge.textContent = order.status;
+            tdStatus.appendChild(badge);
+            const payment = paymentsByOrder.get(order.id);
+            const fundsStatus = document.createElement("small");
+            fundsStatus.className = "funds-status";
+            fundsStatus.textContent = payment
+                ? `Funds: ${payment.status}`
+                : "Payment: not recorded";
+            tdStatus.appendChild(fundsStatus);
+
+            const tdDate = document.createElement("td");
+            tdDate.textContent = date;
+
+            const tdAction = document.createElement("td");
+
+            if (isSeller && order.status === "pending") {
+                const acceptBtn = document.createElement("button");
+                acceptBtn.className = "order-action";
+                acceptBtn.textContent = "Accept";
+                acceptBtn.addEventListener("click", () => updateOrderStatus(order.id, "in_progress"));
+
+                tdAction.appendChild(acceptBtn);
+            } else if (isSeller && order.status === "in_progress" && payment?.status === "held") {
+                const deliveryLink = document.createElement("a");
+                deliveryLink.className = "order-action order-action-link";
+                deliveryLink.href = "orders.html";
+                deliveryLink.textContent = "Submit Delivery";
+                tdAction.appendChild(deliveryLink);
+            } else if (
+                !isSeller &&
+                order.status === "submitted" &&
+                payment?.status === "held"
+            ) {
+                const reviewLink = document.createElement("a");
+                reviewLink.className = "order-action order-action-link";
+                reviewLink.href = "orders.html";
+                reviewLink.textContent = "Review Delivery";
+                tdAction.appendChild(reviewLink);
+            }
+
+            const dispute = disputesByOrder.get(order.id);
+            if (
+                payment?.status === "held" &&
+                ["pending", "in_progress", "submitted"].includes(order.status) &&
+                !dispute
+            ) {
+                const disputeButton = document.createElement("button");
+                disputeButton.className = "order-action cancel";
+                disputeButton.textContent = "Open Dispute";
+                disputeButton.addEventListener("click", () => openOrderDispute(order.id));
+                tdAction.appendChild(disputeButton);
+            } else if (dispute && ["open", "investigating"].includes(dispute.status)) {
+                const disputeStatus = document.createElement("small");
+                disputeStatus.className = "funds-status";
+                disputeStatus.textContent = "Dispute submitted";
+                tdAction.appendChild(disputeStatus);
+            }
+
+            if (!tdAction.childElementCount) tdAction.textContent = "—";
+            tr.append(tdTitle, tdRole, tdPrice, tdStatus, tdDate, tdAction);
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function openOrderDispute(orderId) {
+        const reason = prompt("Briefly explain the issue (3–200 characters):");
+        if (reason === null) return;
+        if (reason.trim().length < 3 || reason.trim().length > 200) {
+            alert("Enter a dispute reason between 3 and 200 characters.");
+            return;
+        }
+
+        const details = prompt("Add any helpful details (optional):");
+        if (details === null) return;
+        if (details.length > 2000) {
+            alert("Additional details must be 2000 characters or fewer.");
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from("order_disputes")
+            .insert({
+                order_id: orderId,
+                reporter_id: currentUser.id,
+                reason: reason.trim(),
+                details: details.trim() || null
+            });
+        if (error) {
+            console.error("Unable to open order dispute:", error);
+            alert(error.message || "Unable to open the dispute. Try again.");
+            return;
+        }
+        await loadOrders();
+    }
+
+    // =================================
+    // UPDATE ORDER STATUS
+    // =================================
+    async function updateOrderStatus(orderId, newStatus) {
+        const { error } = await supabaseClient
+            .from("service_orders")
+            .update({ status: newStatus })
+            .eq("id", orderId);
+
+        if (error) {
+            console.error(error);
+            alert("Unable to update order status.");
+            return;
+        }
+
+        await loadOrders();
+    }
+
+    // =================================
+    // MODAL & UTILITY HELPERS
+    // =================================
+    function openModal(id) {
+        const modal = document.getElementById(id);
+        if (modal) modal.style.display = "flex";
+    }
+
+    function closeModal(id) {
+        const modal = document.getElementById(id);
+        if (modal) modal.style.display = "none";
+    }
+
+    function formatMoney(amount) {
+        return `₦${Number(amount || 0).toLocaleString()}`;
+    }
+
+    async function logout(event) {
+        event.preventDefault();
+        await supabaseClient.auth.signOut();
+        window.location.href = "../login.html";
+    }
+</script>
+
+<script src="report-content.js"></script>
+
+</body>
+</html>

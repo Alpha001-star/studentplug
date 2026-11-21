@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Profile | StudentPlug</title>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f8f6;
+            color: #183528;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        .public-header {
+            height: 75px;
+            padding: 0 7%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e8eee9;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+            text-decoration: none;
+            color: #103d28;
+        }
+
+        .brand span {
+            color: #159447;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: #159447;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        /* PAGE */
+        .profile-page {
+            max-width: 950px;
+            width: 90%;
+            margin: 45px auto;
+            flex: 1;
+        }
+
+        .message {
+            text-align: center;
+            padding: 60px 20px;
+            font-size: 15px;
+            color: #718078;
+        }
+
+        .error {
+            color: #d93025;
+        }
+
+        .verification-notice {
+            margin-bottom: 20px;
+            padding: 14px 18px;
+            border: 1px solid #f0d9a6;
+            border-radius: 10px;
+            background: #fff8e8;
+            color: #76520f;
+            font-size: 13px;
+        }
+
+        html[data-theme="dark"] .verification-notice {
+            border-color: #5a4925;
+            background: #2a2417;
+            color: #f0d48b;
+        }
+
+        /* HERO */
+        .profile-hero {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            background: #103d28;
+            color: white;
+            padding: 40px;
+            border-radius: 18px;
+            margin-bottom: 25px;
+        }
+
+        .profile-photo-container img {
+            width: 145px;
+            height: 145px;
+            border-radius: 50%;
+            border: 5px solid #ffffff30;
+            object-fit: cover;
+            background: white;
+        }
+
+        .profile-badge {
+            display: inline-block;
+            color: #8df0b1;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .profile-intro h1 {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: 8px;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #e4f7ea;
+            color: #17663a;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        .profile-intro p {
+            color: #d1e6d9;
+            font-size: 14px;
+            margin-bottom: 7px;
+        }
+
+        .profile-level {
+            display: inline-block;
+            background: #ffffff20;
+            padding: 9px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* SECTIONS */
+        .profile-section {
+            background: white;
+            padding: 30px;
+            border-radius: 13px;
+            border: 1px solid #e8eee9;
+            margin-bottom: 20px;
+        }
+
+        .profile-section h2 {
+            font-size: 18px;
+            margin-bottom: 18px;
+            color: #103d28;
+        }
+
+        .profile-section p {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #718078;
+            white-space: pre-line;
+        }
+
+        /* SKILLS */
+        .skills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .skill-tag {
+            background: #e8f7ed;
+            color: #159447;
+            padding: 10px 16px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* PORTFOLIO */
+        #portfolioLink {
+            display: inline-block;
+            text-decoration: none;
+            background: #159447;
+            color: white;
+            padding: 13px 20px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        #portfolioLink:hover {
+            background: #103d28;
+        }
+
+        /* SHARE */
+        .share-section {
+            background: #e8f7ed;
+            border-radius: 13px;
+            padding: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .share-section h2 {
+            font-size: 17px;
+            margin-bottom: 8px;
+            color: #103d28;
+        }
+
+        .share-section p {
+            color: #718078;
+            font-size: 13px;
+        }
+
+        .share-section button {
+            border: none;
+            background: #159447;
+            color: white;
+            padding: 13px 22px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .share-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .share-profile-message {
+            flex-basis: 100%;
+            margin: 0;
+            color: #718078;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .message-profile-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #103d28;
+            color: white;
+            padding: 13px 22px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .message-profile-btn:hover {
+            background: #0a2e1e;
+        }
+
+        /* FOOTER */
+        .public-footer {
+            text-align: center;
+            padding: 25px;
+            color: #819188;
+            font-size: 12px;
+            background: white;
+            border-top: 1px solid #e8eee9;
+            margin-top: auto;
+        }
+
+        /* MOBILE */
+        @media(max-width: 600px) {
+            .public-header {
+                padding: 0 5%;
+            }
+
+            .brand {
+                font-size: 21px;
+            }
+
+            .profile-page {
+                margin: 25px auto;
+            }
+
+            .profile-hero {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 27px;
+                gap: 20px;
+            }
+
+            .profile-intro h1 {
+                font-size: 24px;
+            }
+
+            .profile-section {
+                padding: 23px;
+            }
+
+            .share-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .share-actions {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .share-profile-message {
+                text-align: left;
+            }
+
+            .share-section button,
+            .message-profile-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="public-header">
+    <a href="index.html" class="brand">
+        <span>Student</span>Plug
+    </a>
+    <a href="index.html" class="back-btn">
+        Back to Dashboard
+    </a>
+</header>
+
+<main class="profile-page">
+
+    <div id="loadingMessage" class="message">
+        Loading student profile...
+    </div>
+
+    <div id="errorMessage" class="message error" hidden>
+        Unable to load this profile.
+    </div>
+
+    <div id="profileContent" hidden>
+
+        <!-- PROFILE HERO -->
+        <section class="profile-hero">
+            <div class="profile-photo-container">
+                <img
+                    src="https://placehold.co/150x150?text=Student"
+                    id="studentPhoto"
+                    alt="Student profile picture"
+                >
+            </div>
+
+            <div class="profile-intro">
+                <span class="profile-badge">
+                    STUDENT PROFILE
+                </span>
+
+                <h1 id="studentName">Student Name</h1>
+                <span id="studentVerifiedBadge" class="verified-badge" hidden>✓ Verified</span>
+
+                <p id="studentUniversity">
+                    University / Institution
+                </p>
+
+                <p id="studentDepartment">
+                    Department
+                </p>
+
+                <div class="profile-level" id="studentLevel">
+                    Academic Level
+                </div>
+            </div>
+        </section>
+
+        <p id="verificationNotice" class="verification-notice" role="status" hidden></p>
+
+        <!-- ABOUT -->
+        <section class="profile-section">
+            <h2>About Me</h2>
+            <p id="studentBio">
+                No professional bio added yet.
+            </p>
+        </section>
+
+        <!-- SKILLS -->
+        <section class="profile-section">
+            <h2>Skills & Expertise</h2>
+            <div id="studentSkills" class="skills-container"></div>
+        </section>
+
+        <!-- EXPERIENCE -->
+        <section class="profile-section">
+            <h2>Work Experience</h2>
+            <p id="studentExperience">
+                No work experience added yet.
+            </p>
+        </section>
+
+        <!-- PORTFOLIO -->
+        <section class="profile-section">
+            <h2>Portfolio</h2>
+            <a
+                href="#"
+                id="portfolioLink"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+            >
+                Visit Portfolio
+            </a>
+
+            <p id="noPortfolio">
+                This student has not added a portfolio link.
+            </p>
+        </section>
+
+        <!-- SHARE PROFILE -->
+        <section class="share-section">
+            <div>
+                <h2>Interested in this student?</h2>
+                <p>
+                    Share this profile with your recruitment team.
+                </p>
+            </div>
+
+            <div class="share-actions">
+                <a href="#" id="messageStudentBtn" class="message-profile-btn" hidden>
+                    Message Student
+                </a>
+                <button id="shareProfileBtn" type="button">
+                    Share Profile
+                </button>
+                <p id="shareProfileMessage" class="share-profile-message" role="status" aria-live="polite" hidden></p>
+            </div>
+        </section>
+
+    </div>
+
+</main>
+
+<footer class="public-footer">
+    <p>StudentPlug — Your Campus. Your Skills. Your Money.</p>
+</footer>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const loading = document.getElementById("loadingMessage");
+        const errorMessage = document.getElementById("errorMessage");
+        const profileContent = document.getElementById("profileContent");
+
+        try {
+            if (!supabaseClient) {
+                throw new Error("Unable to connect to Supabase. Check your internet connection and reload.");
+            }
+
+            // Check whether the user is logged in
+            const { data: { session }, error: sessionError } =
+                await supabaseClient.auth.getSession();
+
+            if (sessionError) throw sessionError;
+
+            if (!session) {
+                window.location.href = "../login.html";
+                return;
+            }
+
+            // Get student ID from URL
+            const params = new URLSearchParams(window.location.search);
+            const studentId = params.get("id");
+
+            if (!studentId) {
+                throw new Error("Student profile ID is missing.");
+            }
+
+            const { data: student, error } = await supabaseClient
+                .from("profiles")
+                .select("id, full_name, university, department, level, bio, experience, skills, portfolio_url, profile_image_url")
+                .eq("id", studentId)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            if (!student) {
+                throw new Error("Student profile not found.");
+            }
+
+            const { data: verification, error: verificationError } =
+                await supabaseClient
+                    .from("verified_accounts")
+                    .select("user_id")
+                    .eq("user_id", student.id)
+                    .maybeSingle();
+
+            if (verificationError?.code === "PGRST205") {
+                console.warn(
+                    "Verification status is unavailable because verified_accounts is not in the Supabase schema cache.",
+                    verificationError
+                );
+                const notice = document.getElementById("verificationNotice");
+                notice.textContent =
+                    "Verification badges are unavailable until account verification is configured. You can still message this student.";
+                notice.hidden = false;
+            } else if (verificationError) {
+                throw verificationError;
+            }
+
+            document.getElementById("studentVerifiedBadge").hidden =
+                Boolean(verificationError) || !verification;
+
+            const messageStudentBtn = document.getElementById("messageStudentBtn");
+            messageStudentBtn.href =
+                `messages.html?user=${encodeURIComponent(student.id)}`;
+            messageStudentBtn.hidden = student.id === session.user.id;
+
+            // Display profile information
+            document.getElementById("studentName").textContent =
+                student.full_name || "Student";
+
+            document.getElementById("studentUniversity").textContent =
+                student.university || "Institution not provided";
+
+            document.getElementById("studentDepartment").textContent =
+                student.department || "Department not provided";
+
+            document.getElementById("studentLevel").textContent =
+                student.level || "Academic level not provided";
+
+            document.getElementById("studentBio").textContent =
+                student.bio || "This student has not added a professional bio yet.";
+
+            document.getElementById("studentExperience").textContent =
+                student.experience || "No work experience has been added yet.";
+
+            // Profile picture
+            if (student.profile_image_url) {
+                document.getElementById("studentPhoto").src =
+                    student.profile_image_url;
+            }
+
+            // Skills
+            const skillsContainer =
+                document.getElementById("studentSkills");
+
+            skillsContainer.innerHTML = "";
+
+            if (Array.isArray(student.skills) && student.skills.length) {
+                student.skills.forEach(skill => {
+                    const tag = document.createElement("span");
+                    tag.className = "skill-tag";
+                    tag.textContent = skill;
+                    skillsContainer.appendChild(tag);
+                });
+            } else {
+                skillsContainer.textContent = "No skills added yet.";
+            }
+
+            // Portfolio
+            const portfolioLink =
+                document.getElementById("portfolioLink");
+
+            const noPortfolio =
+                document.getElementById("noPortfolio");
+
+            if (student.portfolio_url) {
+                const url = new URL(student.portfolio_url);
+
+                if (["https:", "http:"].includes(url.protocol)) {
+                    portfolioLink.href = url.href;
+                    portfolioLink.hidden = false;
+                    noPortfolio.hidden = true;
+                }
+            }
+
+            // Share profile
+            const shareProfileBtn = document.getElementById("shareProfileBtn");
+            const shareProfileMessage =
+                document.getElementById("shareProfileMessage");
+
+            function showShareMessage(message) {
+                shareProfileMessage.textContent = message;
+                shareProfileMessage.hidden = false;
+            }
+
+            async function copyProfileLink(profileURL) {
+                if (navigator.clipboard?.writeText && window.isSecureContext) {
+                    await navigator.clipboard.writeText(profileURL);
+                    return;
+                }
+
+                const copyField = document.createElement("textarea");
+                copyField.value = profileURL;
+                copyField.setAttribute("readonly", "");
+                copyField.style.position = "fixed";
+                copyField.style.opacity = "0";
+                document.body.appendChild(copyField);
+                copyField.select();
+
+                let copied;
+                try {
+                    copied = document.execCommand("copy");
+                } finally {
+                    copyField.remove();
+                }
+
+                if (!copied) {
+                    throw new Error("Clipboard access is unavailable.");
+                }
+            }
+
+            shareProfileBtn.addEventListener("click", async () => {
+                if (window.location.protocol === "file:") {
+                    showShareMessage(
+                        "This profile is open from a local file. Its link only works on this computer; open the public website before sharing."
+                    );
+                    return;
+                }
+
+                const profileURL = window.location.href;
+                let nativeShareError = null;
+
+                if (navigator.share && window.isSecureContext) {
+                    try {
+                        await navigator.share({
+                            title: `${student.full_name || "Student"} | StudentPlug`,
+                            text: "View this student's professional profile on StudentPlug.",
+                            url: profileURL
+                        });
+                        showShareMessage("The profile share dialog was opened.");
+                        return;
+                    } catch (error) {
+                        if (error.name === "AbortError") {
+                            showShareMessage("Profile sharing was cancelled.");
+                            return;
+                        }
+                        nativeShareError = error;
+                    }
+                }
+
+                try {
+                    await copyProfileLink(profileURL);
+                    showShareMessage(
+                        nativeShareError
+                            ? "Native sharing is unavailable; the profile link was copied instead."
+                            : "Profile link copied to clipboard."
+                    );
+                } catch (error) {
+                    console.error(
+                        "Unable to share or copy the student profile link.",
+                        nativeShareError || error
+                    );
+                    showShareMessage(
+                        "Could not copy the profile link. Copy this page's address from the browser and share it manually."
+                    );
+                }
+            });
+
+            // Show completed page
+            loading.hidden = true;
+            profileContent.hidden = false;
+
+        } catch (error) {
+            console.error("Public profile error:", error);
+
+            loading.hidden = true;
+            errorMessage.textContent =
+                error.message || "Unable to load this profile.";
+
+            errorMessage.hidden = false;
+        }
+    });
+</script>
+
+</body>
+</html>

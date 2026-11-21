@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Support Management | StudentPlug</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7f5;
+            font-family: Arial, sans-serif;
+            color: #183b29;
+        }
+
+        .admin-support-container {
+            max-width: 1400px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .page-header p {
+            color: #849087;
+        }
+
+        .page-header a {
+            text-decoration: none;
+            color: #159447;
+            font-weight: bold;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e6ece8;
+            border-radius: 12px;
+            padding: 23px;
+        }
+
+        .stat-card span {
+            color: #7c8980;
+            font-size: 13px;
+        }
+
+        .stat-card h2 {
+            font-size: 30px;
+            color: #159447;
+        }
+
+        .support-management-card,
+        .conversation-panel {
+            background: white;
+            border: 1px solid #e6ece8;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-heading p {
+            color: #849087;
+            font-size: 13px;
+        }
+
+        .section-heading button,
+        .ticket-controls button,
+        #adminReplyForm button {
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 12px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 12px;
+            margin: 25px 0;
+        }
+
+        .filters input,
+        .filters select,
+        .ticket-controls select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        .ticket-table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th,
+        td {
+            padding: 16px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf1ee;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8faf8;
+            color: #758178;
+        }
+
+        .open-ticket-button {
+            background: #103d28;
+            color: white;
+            border: none;
+            padding: 9px 13px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 7px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            text-transform: capitalize;
+        }
+
+        .status-badge.open {
+            background: #fff3d9;
+            color: #a3730b;
+        }
+
+        .status-badge.in_progress {
+            background: #e3efff;
+            color: #2767a9;
+        }
+
+        .status-badge.waiting_for_user {
+            background: #f0e8ff;
+            color: #7951a8;
+        }
+
+        .status-badge.resolved,
+        .status-badge.closed {
+            background: #e2f5e8;
+            color: #159447;
+        }
+
+        .conversation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .conversation-header p {
+            color: #849087;
+        }
+
+        .conversation-header button {
+            background: #edf2ee;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .ticket-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 15px;
+            padding: 20px 0;
+            border-top: 1px solid #edf1ee;
+            border-bottom: 1px solid #edf1ee;
+        }
+
+        .ticket-controls label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .ticket-controls div {
+            width: 250px;
+        }
+
+        .conversation-messages {
+            max-height: 450px;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .message-bubble {
+            padding: 14px;
+            margin: 12px 0;
+            border-radius: 9px;
+            max-width: 85%;
+            background: #f0f5f1;
+        }
+
+        .message-bubble.admin {
+            margin-left: auto;
+            background: #e1f5e7;
+        }
+
+        .message-bubble strong {
+            font-size: 12px;
+        }
+
+        .message-bubble p {
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .message-bubble small {
+            color: #839087;
+            font-size: 10px;
+        }
+
+        #adminReplyForm {
+            border-top: 1px solid #edf1ee;
+            padding-top: 20px;
+        }
+
+        #adminReply {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        #adminReplyForm button {
+            margin-top: 12px;
+        }
+
+        #adminReplyForm button:disabled,
+        .ticket-controls button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        @media(max-width: 750px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .filters {
+                grid-template-columns: 1fr;
+            }
+
+            .section-heading,
+            .page-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .ticket-controls {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .ticket-controls div {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="admin-support-container">
+
+    <header class="page-header">
+        <div>
+            <h1>Support Management</h1>
+            <p>Manage complaints and assist StudentPlug users.</p>
+        </div>
+        <a href="index.html">← Admin Dashboard</a>
+    </header>
+    <p id="pageMessage" role="status"></p>
+
+    <!-- STATISTICS -->
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span>Total Tickets</span>
+            <h2 id="totalTickets">0</h2>
+        </div>
+        <div class="stat-card">
+            <span>Open</span>
+            <h2 id="openTickets">0</h2>
+        </div>
+        <div class="stat-card">
+            <span>In Progress</span>
+            <h2 id="progressTickets">0</h2>
+        </div>
+        <div class="stat-card">
+            <span>Resolved</span>
+            <h2 id="resolvedTickets">0</h2>
+        </div>
+    </section>
+
+    <!-- TICKET MANAGEMENT -->
+    <section class="support-management-card">
+        <div class="section-heading">
+            <div>
+                <h2>Support Tickets</h2>
+                <p>Review and respond to user complaints.</p>
+            </div>
+            <button id="refreshTickets">
+                Refresh
+            </button>
+        </div>
+
+        <div class="filters">
+            <input
+                type="text"
+                id="searchTickets"
+                placeholder="Search ticket subject..."
+            >
+            <select id="statusFilter">
+                <option value="all">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="in_progress">In Progress</option>
+                <option value="waiting_for_user">Waiting for User</option>
+                <option value="resolved">Resolved</option>
+                <option value="closed">Closed</option>
+            </select>
+            <select id="categoryFilter">
+                <option value="all">All Categories</option>
+                <option value="account">Account</option>
+                <option value="payments">Payments</option>
+                <option value="jobs">Jobs</option>
+                <option value="services">Services</option>
+                <option value="withdrawals">Withdrawals</option>
+                <option value="verification">Verification</option>
+                <option value="technical">Technical</option>
+                <option value="other">Other</option>
+            </select>
+        </div>
+
+        <div class="ticket-table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>User</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ticketTable">
+                    <tr>
+                        <td colspan="6">Loading tickets...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- CONVERSATION AREA -->
+    <section class="conversation-panel" id="conversationPanel" hidden>
+        <div class="conversation-header">
+            <div>
+                <h2 id="activeTicketSubject">Support Conversation</h2>
+                <p id="activeTicketUser"></p>
+            </div>
+            <button id="closeConversation">
+                Close
+            </button>
+        </div>
+
+        <div class="ticket-controls">
+            <div>
+                <label for="ticketStatus">Ticket Status</label>
+                <select id="ticketStatus">
+                    <option value="open">Open</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="waiting_for_user">Waiting for User</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="closed">Closed</option>
+                </select>
+            </div>
+            <button id="updateTicketStatus">
+                Update Status
+            </button>
+        </div>
+
+        <div class="conversation-messages" id="adminMessages">
+            Select a ticket to view its conversation.
+        </div>
+
+        <form id="adminReplyForm">
+            <textarea
+                id="adminReply"
+                rows="4"
+                maxlength="5000"
+                placeholder="Write a response to the user..."
+                required
+            ></textarea>
+            <button type="submit" id="sendAdminReply">
+                Send Response
+            </button>
+            <p id="adminReplyMessage"></p>
+        </form>
+    </section>
+
+</main>
+
+<!-- External dependencies -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Embedded Logic Script -->
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let adminSupportUser = null;
+    let supportTickets = [];
+    let activeAdminTicket = null;
+
+    const ticketTable = document.getElementById("ticketTable");
+    const conversationPanel = document.getElementById("conversationPanel");
+    const pageMessage = document.getElementById("pageMessage");
+
+    function setPageMessage(text, isError = false) {
+        pageMessage.textContent = text;
+        pageMessage.style.color = isError ? "#b42318" : "";
+    }
+
+    // ======================================
+    // INITIALIZE
+    // ======================================
+    async function initializeAdminSupport() {
+        if (!supabaseClient) {
+            setPageMessage("Supabase could not be loaded. Check your connection and reload.", true);
+            return;
+        }
+
+        try {
+            const {
+                data: { session },
+                error: sessionError
+            } = await supabaseClient.auth.getSession();
+
+            if (sessionError) throw sessionError;
+            if (!session) {
+                window.location.href = "../login.html";
+                return;
+            }
+
+            adminSupportUser = session.user;
+
+            const { data: profile, error: profileError } = await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", adminSupportUser.id)
+                .maybeSingle();
+
+            if (profileError) throw profileError;
+            if (profile?.role !== "admin") {
+                setPageMessage("Administrator access required.", true);
+                ticketTable.innerHTML = `
+                    <tr>
+                        <td colspan="6">You do not have permission to view support tickets.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            await loadSupportTickets();
+        } catch (error) {
+            console.error("Unable to initialize Support Management:", error);
+            setPageMessage(error.message || "Unable to initialize Support Management.", true);
+            ticketTable.innerHTML = `
+                <tr>
+                    <td colspan="6">Unable to initialize support management.</td>
+                </tr>
+            `;
+        }
+    }
+
+    // ======================================
+    // LOAD TICKETS
+    // ======================================
+    async function loadSupportTickets() {
+        ticketTable.innerHTML = `
+            <tr>
+                <td colspan="6">Loading support tickets...</td>
+            </tr>
+        `;
+
+        const { data, error } = await supabaseClient
+            .from("support_tickets")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error(error);
+            setPageMessage(error.message || "Unable to load support tickets.", true);
+            ticketTable.innerHTML = `
+                <tr>
+                    <td colspan="6">Unable to load support tickets.</td>
+                </tr>
+            `;
+            return;
+        }
+
+        supportTickets = data || [];
+        await loadTicketUsers();
+        updateSupportStats();
+        displaySupportTickets();
+        setPageMessage(`${supportTickets.length} support ticket(s).`);
+    }
+
+    // ======================================
+    // LOAD USER INFORMATION
+    // ======================================
+    async function loadTicketUsers() {
+        const userIds = [
+            ...new Set(supportTickets.map(ticket => ticket.user_id))
+        ];
+
+        if (!userIds.length) return;
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("id, full_name, email")
+            .in("id", userIds);
+
+        if (error) {
+            console.error("Could not load ticket users:", error);
+            setPageMessage("Ticket list loaded, but user details could not be loaded.", true);
+            return;
+        }
+
+        const userMap = {};
+        (data || []).forEach(user => {
+            userMap[user.id] = user;
+        });
+
+        supportTickets = supportTickets.map(ticket => ({
+            ...ticket,
+            user: userMap[ticket.user_id] || null
+        }));
+    }
+
+    // ======================================
+    // STATISTICS
+    // ======================================
+    function updateSupportStats() {
+        document.getElementById("totalTickets").textContent = supportTickets.length;
+        document.getElementById("openTickets").textContent = supportTickets.filter(ticket => ticket.status === "open").length;
+        document.getElementById("progressTickets").textContent = supportTickets.filter(ticket => ticket.status === "in_progress").length;
+        document.getElementById("resolvedTickets").textContent = supportTickets.filter(ticket =>
+            ["resolved", "closed"].includes(ticket.status)
+        ).length;
+    }
+
+    // ======================================
+    // DISPLAY TICKETS
+    // ======================================
+    function displaySupportTickets() {
+        const search = document.getElementById("searchTickets").value.toLowerCase().trim();
+        const status = document.getElementById("statusFilter").value;
+        const category = document.getElementById("categoryFilter").value;
+
+        const filtered = supportTickets.filter(ticket => {
+            const matchesSearch =
+                ticket.subject.toLowerCase().includes(search) ||
+                (ticket.user?.full_name || "").toLowerCase().includes(search);
+
+            const matchesStatus = status === "all" || ticket.status === status;
+            const matchesCategory = category === "all" || ticket.category === category;
+
+            return matchesSearch && matchesStatus && matchesCategory;
+        });
+
+        ticketTable.innerHTML = "";
+
+        if (!filtered.length) {
+            ticketTable.innerHTML = `
+                <tr>
+                    <td colspan="6">No matching tickets found.</td>
+                </tr>
+            `;
+            return;
+        }
+
+        filtered.forEach(ticket => {
+            const row = document.createElement("tr");
+
+            const subject = document.createElement("td");
+            subject.textContent = ticket.subject;
+
+            const user = document.createElement("td");
+            user.textContent = ticket.user?.full_name || "Unknown User";
+
+            const category = document.createElement("td");
+            category.textContent = ticket.category;
+
+            const date = document.createElement("td");
+            date.textContent = new Date(ticket.created_at).toLocaleDateString();
+
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = `status-badge ${ticket.status}`;
+            badge.textContent = ticket.status.replaceAll("_", " ");
+            statusCell.appendChild(badge);
+
+            const action = document.createElement("td");
+            const button = document.createElement("button");
+            button.className = "open-ticket-button";
+            button.textContent = "Open";
+
+            button.addEventListener("click", () => {
+                openAdminTicket(ticket.id);
+            });
+
+            action.appendChild(button);
+
+            row.append(
+                subject,
+                user,
+                category,
+                date,
+                statusCell,
+                action
+            );
+
+            ticketTable.appendChild(row);
+        });
+    }
+
+    // ======================================
+    // OPEN TICKET
+    // ======================================
+    async function openAdminTicket(ticketId) {
+        activeAdminTicket = supportTickets.find(
+            ticket => ticket.id === ticketId
+        );
+
+        if (!activeAdminTicket) return;
+
+        conversationPanel.hidden = false;
+
+        document.getElementById("activeTicketSubject").textContent = activeAdminTicket.subject;
+        document.getElementById("activeTicketUser").textContent = `${activeAdminTicket.user?.full_name || "Unknown User"} · ${activeAdminTicket.user?.email || ""}`;
+        document.getElementById("ticketStatus").value = activeAdminTicket.status;
+
+        document.getElementById("adminReply").value = "";
+        document.getElementById("adminReply").disabled = ["resolved", "closed"].includes(activeAdminTicket.status);
+        document.getElementById("sendAdminReply").disabled = ["resolved", "closed"].includes(activeAdminTicket.status);
+
+        await loadAdminMessages(ticketId);
+
+        conversationPanel.scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+
+    // ======================================
+    // LOAD CONVERSATION
+    // ======================================
+    async function loadAdminMessages(ticketId) {
+        const container = document.getElementById("adminMessages");
+        container.textContent = "Loading conversation...";
+
+        const { data, error } = await supabaseClient
+            .from("support_messages")
+            .select("*")
+            .eq("ticket_id", ticketId)
+            .order("created_at", { ascending: true });
+
+        if (error) {
+            console.error(error);
+            container.textContent = "Unable to load conversation.";
+            return;
+        }
+
+        container.innerHTML = "";
+
+        data.forEach(message => {
+            const bubble = document.createElement("div");
+            bubble.className = "message-bubble";
+
+            if (message.sender_id === adminSupportUser.id) {
+                bubble.classList.add("admin");
+            }
+
+            const sender = document.createElement("strong");
+            sender.textContent = message.is_admin ? "StudentPlug Support" : activeAdminTicket.user?.full_name || "StudentPlug User";
+
+            const content = document.createElement("p");
+            content.textContent = message.message;
+
+            const date = document.createElement("small");
+            date.textContent = new Date(message.created_at).toLocaleString();
+
+            bubble.append(sender, content, date);
+            container.appendChild(bubble);
+        });
+
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // ======================================
+    // SEND ADMIN REPLY
+    // ======================================
+    document.getElementById("adminReplyForm")
+    .addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        if (!activeAdminTicket) return;
+
+        if (["resolved", "closed"].includes(activeAdminTicket.status)) {
+            alert("Reopen the ticket before replying.");
+            return;
+        }
+
+        const input = document.getElementById("adminReply");
+        const button = document.getElementById("sendAdminReply");
+        const statusMessage = document.getElementById("adminReplyMessage");
+
+        const message = input.value.trim();
+        if (!message) return;
+
+        button.disabled = true;
+        button.textContent = "Sending...";
+
+        const { error } = await supabaseClient
+            .from("support_messages")
+            .insert({
+                ticket_id: activeAdminTicket.id,
+                sender_id: adminSupportUser.id,
+                message,
+                is_admin: true
+            });
+
+        if (error) {
+            console.error(error);
+            statusMessage.textContent = error.message;
+            statusMessage.style.color = "red";
+        } else {
+            input.value = "";
+            statusMessage.textContent = "Response sent successfully.";
+            statusMessage.style.color = "#159447";
+
+            await loadAdminMessages(activeAdminTicket.id);
+        }
+
+        button.disabled = false;
+        button.textContent = "Send Response";
+    });
+
+    // ======================================
+    // UPDATE TICKET STATUS
+    // ======================================
+    document.getElementById("updateTicketStatus")
+    .addEventListener("click", async function() {
+        if (!activeAdminTicket) return;
+
+        const button = this;
+        const newStatus = document.getElementById("ticketStatus").value;
+
+        button.disabled = true;
+        button.textContent = "Updating...";
+
+        const { error } = await supabaseClient
+            .from("support_tickets")
+            .update({
+                status: newStatus,
+                updated_at: new Date().toISOString()
+            })
+            .eq("id", activeAdminTicket.id);
+
+        if (error) {
+            alert("Unable to update ticket: " + error.message);
+        } else {
+            alert("Ticket status updated successfully.");
+            await loadSupportTickets();
+
+            activeAdminTicket = supportTickets.find(
+                ticket => ticket.id === activeAdminTicket.id
+            );
+
+            if (activeAdminTicket) {
+                await openAdminTicket(activeAdminTicket.id);
+            }
+        }
+
+        button.disabled = false;
+        button.textContent = "Update Status";
+    });
+
+    // ======================================
+    // CLOSE CONVERSATION
+    // ======================================
+    document.getElementById("closeConversation")
+    .addEventListener("click", () => {
+        conversationPanel.hidden = true;
+        activeAdminTicket = null;
+    });
+
+    // ======================================
+    // FILTERS AND REFRESH
+    // ======================================
+    document.getElementById("refreshTickets").addEventListener("click", loadSupportTickets);
+    document.getElementById("searchTickets").addEventListener("input", displaySupportTickets);
+    document.getElementById("statusFilter").addEventListener("change", displaySupportTickets);
+    document.getElementById("categoryFilter").addEventListener("change", displaySupportTickets);
+
+    // START
+    initializeAdminSupport();
+</script>
+
+</body>
+</html>

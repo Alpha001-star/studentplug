@@ -1,0 +1,1807 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | StudentPlug</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+/* ===== StudentPlug Dashboard (Matches Landing Page Theme) ===== */
+:root {
+    --primary: #0b5f4d;
+    --primary-deep: #073d32;
+    --primary-light: #eaf3f0;
+    --primary-subtle: rgba(11, 95, 77, 0.08);
+    --ink: #0b1a17;
+    --paper: #f3f7f5;
+    --white: #ffffff;
+    --gold: #f2b632;
+    --gold-hover: #f7c85c;
+    --accent: #e8613c;
+    --line: #d3e2dc;
+    --muted: #4f635d;
+
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
+
+    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-lg: 20px;
+    --radius-full: 999px;
+    --shadow-sm: 0 1px 3px rgba(11, 26, 23, 0.05);
+    --shadow: 0 10px 30px rgba(11, 26, 23, 0.06);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+/* ===== DASHBOARD LAYOUT ===== */
+.dashboard-container {
+    display: flex;
+    min-height: 100vh;
+    background: var(--paper);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: 260px;
+    background: var(--white);
+    border-right: 1px solid var(--line);
+    padding: 26px 16px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 1000;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    margin-bottom: 32px;
+}
+
+.sidebar-logo {
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.sidebar-logo span {
+    color: var(--primary);
+}
+
+.sidebar-logo::after {
+    content: ".";
+    color: var(--accent);
+}
+
+.sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sidebar-close:hover {
+    background: var(--white);
+    color: var(--ink);
+    border-color: var(--muted);
+}
+
+.sidebar-label {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 0 12px;
+    margin: 22px 0 10px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 11px 12px;
+    color: var(--muted);
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    position: relative;
+}
+
+.nav-link i {
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+    color: var(--muted);
+    transition: color 0.15s ease;
+}
+
+.nav-link:hover {
+    background: var(--paper);
+    color: var(--primary);
+}
+
+.nav-link:hover i {
+    color: var(--primary);
+}
+
+.nav-link.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.nav-link.active i {
+    color: var(--primary);
+}
+
+.nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 0 4px 4px 0;
+}
+
+/* SIDEBAR BOTTOM */
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.help-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.help-card i {
+    font-size: 20px;
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+
+.help-card h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.help-card p {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 4px 0 8px;
+    line-height: 1.4;
+}
+
+.help-card a {
+    font-size: 12.5px;
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.help-card a:hover {
+    text-decoration: underline;
+}
+
+.logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    color: var(--accent);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.logout-btn:hover {
+    background: rgba(232, 97, 60, 0.08);
+    border-color: var(--accent);
+}
+
+/* ===== MAIN CONTENT & TOPBAR ===== */
+.main-content {
+    flex: 1;
+    min-width: 0;
+    background: var(--paper);
+}
+
+.topbar {
+    background: var(--white);
+    padding: 18px 36px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.topbar-left h3 {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.topbar-left p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+/* ===== HAMBURGER MENU BUTTON ===== */
+.menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.menu-toggle:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.menu-toggle:active {
+    transform: translateY(0);
+}
+
+.notification-btn {
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    font-size: 16px;
+    color: var(--ink);
+    position: relative;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+}
+
+.notification-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.notification-badge {
+    display: grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    border: 2px solid var(--white);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.notification-badge[hidden] {
+    display: none;
+}
+
+.sidebar .notification-badge {
+    position: static;
+    margin-left: auto;
+    flex-shrink: 0;
+    border: 0;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--primary);
+    color: var(--gold);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 8px rgba(11, 95, 77, 0.25);
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.user-info h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.user-info p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* ===== DASHBOARD BODY ===== */
+.dashboard-content {
+    padding: 32px 36px;
+    max-width: 1300px;
+    margin: 0 auto;
+}
+
+.dashboard-message {
+    margin-bottom: 22px;
+    padding: 14px 18px;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    background: #fef2f2;
+    color: #b42318;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.dashboard-message[data-type="info"] {
+    border-color: var(--line);
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+/* WELCOME HERO */
+.welcome-section {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
+    border-radius: 18px;
+    padding: 34px 38px;
+    color: var(--white);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 28px;
+    box-shadow: 0 10px 30px rgba(7, 61, 50, 0.16);
+    position: relative;
+    overflow: hidden;
+}
+
+.welcome-section::after {
+    content: "";
+    position: absolute;
+    right: -30px;
+    top: -40px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 182, 50, 0.18) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.welcome-tag {
+    display: inline-block;
+    background: rgba(242, 182, 50, 0.2);
+    color: var(--gold);
+    border: 1px solid rgba(242, 182, 50, 0.4);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.welcome-section h1 {
+    font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+}
+
+.welcome-section p {
+    font-size: 0.98rem;
+    color: rgba(255, 255, 255, 0.88);
+    max-width: 48ch;
+}
+
+.welcome-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--gold);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 13px 24px;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 14px rgba(242, 182, 50, 0.35);
+}
+
+.welcome-btn:hover {
+    background: var(--gold-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(242, 182, 50, 0.45);
+}
+
+/* STATS */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.reward-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: white;
+    border: 1px solid #e5ece7;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+}
+
+.reward-summary .card-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #edf7f0;
+    font-size: 22px;
+}
+
+.reward-summary p {
+    color: #849087;
+    font-size: 13px;
+}
+
+.reward-summary h2 {
+    color: #159447;
+    margin: 4px 0;
+}
+
+.reward-summary a {
+    color: #159447;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.stat-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 20px;
+    transition: all 0.15s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(11, 26, 23, 0.06);
+    border-color: #b7d1c6;
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.stat-top > span {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+}
+
+.stat-icon.blue {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.stat-icon.green {
+    background: rgba(242, 182, 50, 0.18);
+    color: #b3800f;
+}
+
+.stat-icon.purple {
+    background: rgba(232, 97, 60, 0.12);
+    color: var(--accent);
+}
+
+.stat-icon.orange {
+    background: rgba(11, 26, 23, 0.08);
+    color: var(--ink);
+}
+
+.stat-card h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+}
+
+.stat-card p {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+/* QUICK ACTIONS */
+.quick-actions-section {
+    margin-bottom: 28px;
+}
+
+.section-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 16px;
+}
+
+.quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.quick-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.15s ease;
+}
+
+.quick-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+    box-shadow: 0 8px 24px rgba(11, 26, 23, 0.06);
+}
+
+.quick-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.quick-icon.blue { background: var(--primary-light); color: var(--primary); }
+.quick-icon.green { background: rgba(242, 182, 50, 0.18); color: #b3800f; }
+.quick-icon.purple { background: rgba(232, 97, 60, 0.12); color: var(--accent); }
+.quick-icon.orange { background: rgba(11, 26, 23, 0.08); color: var(--ink); }
+
+.quick-card h3 {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.quick-card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+/* BOTTOM GRID */
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-bottom: 28px;
+}
+
+.content-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px;
+}
+
+.card-heading h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.card-heading p {
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 3px;
+}
+
+/* PROFILE CARD */
+.profile-progress {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 22px 0;
+}
+
+.progress-circle {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: conic-gradient(var(--primary) 0%, #e2ece7 0%);
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.progress-circle::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--white);
+}
+
+.progress-circle span {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--primary);
+}
+
+.profile-progress h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+}
+
+.profile-progress p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.complete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--primary);
+    color: var(--white);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 11px 22px;
+    border-radius: 999px;
+    transition: all 0.15s ease;
+}
+
+.complete-btn:hover {
+    background: var(--primary-deep);
+    transform: translateY(-2px);
+}
+
+/* ACTIVITY CARD */
+.activity-empty {
+    text-align: center;
+    padding: 46px 20px;
+    color: var(--muted);
+}
+
+.activity-empty i {
+    font-size: 34px;
+    color: var(--line);
+    margin-bottom: 12px;
+    display: block;
+}
+
+.activity-empty p {
+    font-size: 13px;
+}
+
+/* FOOTER */
+.dashboard-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 4px 8px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* SIDEBAR OVERLAY */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 26, 23, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 998;
+}
+
+.sidebar-overlay.show {
+    display: block;
+}
+
+/* ===== RESPONSIVE MEDIA QUERIES ===== */
+@media (max-width: 1150px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .quick-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .sidebar {
+        position: fixed;
+        left: -290px;
+        top: 0;
+        bottom: 0;
+        width: 270px;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        z-index: 999;
+        transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 4px 0 24px rgba(11, 26, 23, 0.15);
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .sidebar-close {
+        display: inline-flex;
+    }
+
+    .topbar {
+        padding: 16px 20px;
+    }
+
+    .dashboard-content {
+        padding: 22px 20px;
+    }
+
+    .bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .welcome-section {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 26px 24px;
+    }
+}
+
+@media (max-width: 580px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .quick-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .topbar-left h3 {
+        font-size: 17px;
+    }
+
+    .topbar-left p {
+        display: none;
+    }
+
+    .user-info {
+        display: none;
+    }
+
+    .dashboard-footer {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+    }
+}
+    </style>
+</head>
+
+<body>
+
+    <div class="dashboard-container">
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-header">
+                <a href="../index.html" class="sidebar-logo">Student<span>Plug</span></a>
+                <button class="sidebar-close" id="sidebarClose" aria-label="Close navigation menu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-label">MENU</div>
+
+            <nav class="sidebar-nav">
+
+                <a href="index.html" class="nav-link active">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Overview</span>
+                </a>
+
+                <a href="jobs.html" class="nav-link">
+                    <i class="fa-solid fa-briefcase"></i>
+                    <span>Find Jobs</span>
+                </a>
+
+                <a href="saved-jobs.html" class="nav-link">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span>Saved Jobs</span>
+                </a>
+
+                <a href="marketplace.html" class="nav-link">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Campus Hustle</span>
+                </a>
+
+                <a href="saved-services.html" class="nav-link">
+                    ❤️ Saved Services
+                </a>
+
+                <a href="create-service.html" class="nav-link">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Sell Your Skills</span>
+                </a>
+
+                <a href="my-services.html" class="nav-link">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>My Services</span>
+                </a>
+
+                <a href="my-reviews.html" class="nav-link">
+                    <i class="fa-solid fa-star"></i>
+                    ⭐ My Reviews
+                </a>
+
+                <a href="verification.html" class="nav-link">
+                    🛡️ Account Verification
+                </a>
+
+                <a href="my-applications.html" class="nav-link">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>My Applications</span>
+                </a>
+
+                <a href="orders.html" class="nav-link">
+                    <i class="fa-solid fa-box"></i>
+                    <span>My Orders</span>
+                </a>
+
+                <a href="disputes.html" class="nav-link">
+                    <i class="fa-solid fa-gavel"></i>
+                    <span>My Disputes</span>
+                </a>
+
+                <a href="messages.html" class="nav-link">
+                    <i class="fa-solid fa-message"></i>
+                    <span>Messages</span>
+                </a>
+
+                <a href="notifications.html" class="nav-link" aria-label="Notifications">
+                    <i class="fa-regular fa-bell"></i>
+                    <span>Notifications</span>
+                    <span class="notification-badge" id="sidebarUnreadNotificationCount" hidden aria-live="polite"></span>
+                </a>
+
+                <a href="support.html" class="nav-link">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>Support Centre</span>
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-label">FINANCES</div>
+
+            <nav class="sidebar-nav">
+
+                <a href="wallet.html" class="nav-link">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>My Earnings</span>
+                </a>
+
+                <a href="wallet.html" class="nav-link">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span>Wallet</span>
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-label">ACCOUNT</div>
+
+            <nav class="sidebar-nav">
+
+                <a href="profile.html" class="nav-link">
+                    <i class="fa-solid fa-user"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a href="professional-profile.html" class="nav-link">
+                    <i class="fa-solid fa-id-card"></i>
+                    <span>Professional Profile</span>
+                </a>
+
+                <a href="settings.html" class="nav-link">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+
+                <a href="referrals.html" class="nav-link">
+                    <i class="fa-solid fa-gift"></i>
+                    <span>Refer &amp; Earn</span>
+                </a>
+
+                <a href="referral-leaderboard.html" class="nav-link">
+                    <i class="fa-solid fa-ranking-star"></i>
+                    <span>Referral Leaderboard</span>
+                </a>
+
+                <a href="reward-history.html" class="nav-link">
+                    <i class="fa-solid fa-coins"></i>
+                    <span>My Reward History</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-label">AMBASSADOR</div>
+
+            <nav class="sidebar-nav">
+
+                <a href="ambassador-application.html" class="nav-link">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>Campus Ambassador Programme</span>
+                </a>
+
+                <a href="ambassador-dashboard.html" class="nav-link">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span>Ambassador Dashboard</span>
+                </a>
+
+                <a href="ambassador-campaigns.html" class="nav-link">
+                    <i class="fa-solid fa-rocket"></i>
+                    <span>Campus Campaigns</span>
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-bottom">
+
+                <div class="help-card">
+                    <i class="fa-solid fa-circle-question"></i>
+
+                    <h4>Need Help?</h4>
+
+                    <p>We're here to help you get started.</p>
+
+                    <a href="support.html">
+                        Contact Support
+                    </a>
+                </div>
+
+                <button class="logout-btn" id="logoutBtn">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    Log Out
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+
+        <main class="main-content">
+
+
+            <!-- TOP NAVBAR -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+
+                    <div>
+                        <h3>Dashboard</h3>
+                        <p>Manage your opportunities and activities.</p>
+                    </div>
+
+                </div>
+
+
+                <div class="topbar-right">
+
+                    <a href="notifications.html" class="notification-btn" aria-label="Notifications">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="notification-badge" id="unreadNotificationCount" hidden aria-live="polite"></span>
+                    </a>
+
+                    <div class="user-profile">
+
+                        <div class="avatar" id="userAvatar">S</div>
+
+                        <div class="user-info">
+                            <h4 id="userName">Student</h4>
+                            <p id="userSchool">Student Account</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- DASHBOARD BODY -->
+
+            <div class="dashboard-content">
+
+
+                <!-- WELCOME -->
+
+                <section class="welcome-section">
+
+                    <div>
+
+                        <span class="welcome-tag">YOUR STUDENT WORKSPACE</span>
+
+                        <h1>Welcome back, <span id="welcomeName">Student</span> 👋</h1>
+
+                        <p>
+                            Ready to discover new opportunities and make progress today?
+                        </p>
+
+                    </div>
+
+                    <a href="jobs.html" class="welcome-btn">
+                        Find Opportunities
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+
+                </section>
+
+
+                <!-- STATISTICS -->
+
+                <section class="stats-grid">
+
+                    <div class="stat-card">
+
+                        <div class="stat-top">
+                            <span>Total Earnings</span>
+                            <div class="stat-icon blue">
+                                <i class="fa-solid fa-naira-sign"></i>
+                            </div>
+                        </div>
+
+                        <h2>₦0.00</h2>
+
+                        <p>Your completed earnings</p>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <div class="stat-top">
+                            <span>Active Applications</span>
+                            <div class="stat-icon purple">
+                                <i class="fa-solid fa-file-lines"></i>
+                            </div>
+                        </div>
+
+                        <h2>0</h2>
+
+                        <p>Jobs you've applied for</p>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <div class="stat-top">
+                            <span>Completed Jobs</span>
+                            <div class="stat-icon green">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                        </div>
+
+                        <h2>0</h2>
+
+                        <p>Successfully completed jobs</p>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <div class="stat-top">
+                            <span>Available Balance</span>
+                            <div class="stat-icon orange">
+                                <i class="fa-solid fa-wallet"></i>
+                            </div>
+                        </div>
+
+                        <h2>₦0.00</h2>
+
+                        <p>Your withdrawable balance</p>
+
+                    </div>
+
+                </section>
+
+                <section class="dashboard-card reward-summary">
+                    <div class="card-icon">💰</div>
+                    <div>
+                        <p>Referral Rewards</p>
+                        <h2 id="dashboardReferralRewards">₦0.00</h2>
+                        <a href="reward-history.html">View Reward History →</a>
+                    </div>
+                </section>
+
+                <!-- QUICK ACTIONS -->
+
+                <section class="quick-actions-section">
+
+                    <div class="section-title">
+                        <div>
+                            <h2>Quick Actions</h2>
+                            <p>What would you like to do today?</p>
+                        </div>
+                    </div>
+
+
+                    <div class="quick-grid">
+
+                        <a href="jobs.html" class="quick-card">
+
+                            <div class="quick-icon blue">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </div>
+
+                            <div>
+                                <h3>Find a Job</h3>
+                                <p>Discover earning opportunities.</p>
+                            </div>
+
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+
+                        </a>
+
+
+                        <a href="create-service.html" class="quick-card">
+
+                            <div class="quick-icon purple">
+                                <i class="fa-solid fa-briefcase"></i>
+                            </div>
+
+                            <div>
+                                <h3>Sell Your Skills</h3>
+                                <p>Turn your skills into income.</p>
+                            </div>
+
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+
+                        </a>
+
+
+                        <a href="marketplace.html" class="quick-card">
+
+                            <div class="quick-icon green">
+                                <i class="fa-solid fa-store"></i>
+                            </div>
+
+                            <div>
+                                <h3>Campus Hustle</h3>
+                                <p>Explore student services.</p>
+                            </div>
+
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+
+                        </a>
+
+
+                        <a href="profile.html" class="quick-card">
+
+                            <div class="quick-icon orange">
+                                <i class="fa-solid fa-user-pen"></i>
+                            </div>
+
+                            <div>
+                                <h3>Complete Profile</h3>
+                                <p>Show employers what you can do.</p>
+                            </div>
+
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+
+                        </a>
+
+                        <a href="referrals.html" class="quick-card">
+
+                            <div class="quick-icon green">
+                                <i class="fa-solid fa-gift"></i>
+                            </div>
+
+                            <div>
+                                <h3>Refer &amp; Earn</h3>
+                                <p>Invite friends and track your rewards.</p>
+                            </div>
+
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+
+                        </a>
+
+                        <a href="ambassador-application.html" class="quick-card">
+                            <div class="quick-icon orange">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </div>
+                            <div>
+                                <h3>Campus Ambassador Programme</h3>
+                                <p>Apply to represent StudentPlug.</p>
+                            </div>
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+                        </a>
+
+                        <a href="ambassador-dashboard.html" class="quick-card">
+                            <div class="quick-icon green">
+                                <i class="fa-solid fa-trophy"></i>
+                            </div>
+                            <div>
+                                <h3>Ambassador Dashboard</h3>
+                                <p>Share your code and track campus registrations.</p>
+                            </div>
+                            <i class="fa-solid fa-arrow-right arrow"></i>
+                        </a>
+
+                    </div>
+
+                </section>
+
+
+                <!-- BOTTOM GRID -->
+
+                <section class="bottom-grid">
+
+
+                    <!-- RECOMMENDED JOBS -->
+
+                    <div class="content-card">
+
+                        <div class="card-heading">
+
+                            <div>
+                                <h2>Recommended Opportunities</h2>
+                                <p>Opportunities you can explore.</p>
+                            </div>
+
+                            <a href="jobs.html">View All</a>
+
+                        </div>
+
+
+                        <div class="empty-state">
+
+                            <div class="empty-icon">
+                                <i class="fa-solid fa-briefcase"></i>
+                            </div>
+
+                            <h3>Your next opportunity awaits!</h3>
+
+                            <p>
+                                Job recommendations will appear here
+                                as opportunities become available.
+                            </p>
+
+                            <a href="jobs.html">Explore Jobs</a>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PROFILE COMPLETION -->
+
+                    <div class="content-card profile-card">
+
+                        <div class="card-heading">
+
+                            <div>
+                                <h2>Your Profile</h2>
+                                <p>Build your professional identity.</p>
+                            </div>
+
+                        </div>
+
+
+                        <div class="profile-progress">
+
+                            <div class="progress-circle">
+                                <span id="profilePercent">0%</span>
+                            </div>
+
+                            <div>
+                                <h3>Complete your profile</h3>
+
+                                <p>
+                                    Add your skills, experience and
+                                    other details to attract opportunities.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <a href="profile.html" class="complete-btn">
+                            Complete Profile
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+
+                    </div>
+
+                </section>
+
+
+                <!-- RECENT ACTIVITY -->
+
+                <section class="content-card activity-card">
+
+                    <div class="card-heading">
+
+                        <div>
+                            <h2>Recent Activity</h2>
+                            <p>Your latest activities will appear here.</p>
+                        </div>
+
+                    </div>
+
+
+                    <div class="activity-empty">
+
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+
+                        <p>No recent activity yet.</p>
+
+                    </div>
+
+                </section>
+
+
+                <!-- FOOTER -->
+
+                <footer class="dashboard-footer">
+
+                    <p>© 2026 StudentPlug. All rights reserved.</p>
+
+                    <p>Your Campus. Your Skills. Your Money.</p>
+
+                </footer>
+
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="account-avatar.js"></script>
+    <script src="notification-badge.js"></script>
+
+    <script>
+        const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+
+        const supabaseConfigured =
+            SUPABASE_URL.startsWith("https://") &&
+            SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" &&
+            SUPABASE_KEY.trim().length > 0 &&
+            SUPABASE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+        const supabaseClient = 
+            supabaseConfigured && window.supabase
+                ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+                : null;
+        let notificationChannel = null;
+
+        if (!supabaseConfigured || !window.supabase) {
+            console.error(
+                "StudentPlug requires a Supabase project URL and publishable key."
+            );
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            const menuToggle = document.getElementById("menuToggle");
+            const content = document.querySelector(".dashboard-content");
+
+            function showDashboardMessage(message, type = "error") {
+                let notice = document.getElementById("dashboardMessage");
+
+                if (!notice) {
+                    notice = document.createElement("p");
+                    notice.id = "dashboardMessage";
+                    notice.className = "dashboard-message";
+                    content.prepend(notice);
+                }
+
+                notice.textContent = message;
+                notice.dataset.type = type;
+            }
+
+            function closeSidebar() {
+                sidebar.classList.remove("open");
+                overlay.classList.remove("show");
+                menuToggle.setAttribute("aria-expanded", "false");
+                menuToggle.setAttribute("aria-label", "Open navigation menu");
+            }
+
+            menuToggle.addEventListener("click", () => {
+                const isOpen = sidebar.classList.toggle("open");
+                overlay.classList.toggle("show", isOpen);
+                menuToggle.setAttribute("aria-expanded", String(isOpen));
+                menuToggle.setAttribute(
+                    "aria-label",
+                    isOpen ? "Close navigation menu" : "Open navigation menu"
+                );
+            });
+
+            overlay.addEventListener("click", closeSidebar);
+            const sidebarClose = document.getElementById("sidebarClose");
+            if (sidebarClose) {
+                sidebarClose.addEventListener("click", closeSidebar);
+            }
+            document.addEventListener("keydown", event => {
+                if (event.key === "Escape") closeSidebar();
+            });
+
+            document.getElementById("logoutBtn").addEventListener("click", async () => {
+                if (!supabaseClient) {
+                    showDashboardMessage("Supabase is not configured. Add the project URL and publishable key.");
+                    return;
+                }
+
+                const { error } = await supabaseClient.auth.signOut();
+                if (error) {
+                    showDashboardMessage(`Unable to log out: ${error.message}`);
+                    return;
+                }
+
+                window.location.href = "../login.html";
+            });
+
+            if (!supabaseClient) {
+                showDashboardMessage("Supabase is not configured. Add the project URL and publishable key.");
+                return;
+            }
+
+            const { data, error } = await supabaseClient.auth.getSession();
+            if (error) {
+                showDashboardMessage(`Unable to check your session: ${error.message}`);
+                return;
+            }
+
+            if (!data.session) {
+                window.location.href = "../login.html";
+                return;
+            }
+
+            const user = data.session.user;
+            const metadata = user.user_metadata || {};
+            const isEmployer = metadata.account_type === "employer" || metadata.role === "employer" || Boolean(metadata.company);
+
+            async function loadReferralRewardSummary(userId) {
+                const { data: rewards, error: rewardsError } = await supabaseClient
+                    .from("referral_reward_claims")
+                    .select("amount_kobo, status")
+                    .eq("student_id", userId)
+                    .in("status", ["approved", "paid"]);
+
+                if (rewardsError) {
+                    console.error("Reward summary error:", rewardsError);
+                    return;
+                }
+
+                const total = (rewards || []).reduce(
+                    (sum, reward) => sum + Number(reward.amount_kobo),
+                    0
+                );
+                const element = document.getElementById("dashboardReferralRewards");
+                if (element) {
+                    element.textContent = new Intl.NumberFormat("en-NG", {
+                        style: "currency",
+                        currency: "NGN",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    }).format(total / 100);
+                }
+            }
+
+            if (isEmployer) {
+                window.location.href = "employer.html";
+                return;
+            }
+
+            await loadReferralRewardSummary(user.id);
+
+            const notificationBadges = [
+                document.getElementById("unreadNotificationCount"),
+                document.getElementById("sidebarUnreadNotificationCount")
+            ];
+
+            function renderUnreadNotificationCount(count) {
+                const label = `${count} unread notification${count === 1 ? "" : "s"}`;
+                notificationBadges.forEach(badge => {
+                    badge.textContent = count > 99 ? "99+" : String(count);
+                    badge.hidden = count === 0;
+                    badge.setAttribute("aria-label", label);
+                    badge.title = label;
+                    const link = badge.closest("a");
+                    if (link) {
+                        link.setAttribute(
+                            "aria-label",
+                            count ? `Notifications, ${label}` : "Notifications"
+                        );
+                    }
+                });
+            }
+
+            function isNotificationsTableMissing(error) {
+                return error?.code === "PGRST205" || error?.code === "42P01";
+            }
+
+            async function loadUnreadNotificationCount() {
+                const { count, error: notificationError } = await supabaseClient
+                    .from("notifications")
+                    .select("id", { count: "exact", head: true })
+                    .eq("user_id", user.id)
+                    .eq("is_read", false);
+
+                if (notificationError) {
+                    const message = isNotificationsTableMissing(notificationError)
+                        ? "Notifications are unavailable because public.notifications is not configured in Supabase. Apply supabase/notifications.sql, then reload."
+                        : `Unable to load unread notifications: ${notificationError.message}`;
+                    showDashboardMessage(message);
+                    return false;
+                }
+
+                renderUnreadNotificationCount(count || 0);
+                return true;
+            }
+
+            const notificationsAvailable = await loadUnreadNotificationCount();
+
+            if (notificationsAvailable) {
+                notificationChannel = supabaseClient
+                    .channel(`dashboard-notifications-${user.id}`)
+                    .on(
+                        "postgres_changes",
+                        {
+                            event: "*",
+                            schema: "public",
+                            table: "notifications",
+                            filter: `user_id=eq.${user.id}`
+                        },
+                        loadUnreadNotificationCount
+                    )
+                    .subscribe((status, subscriptionError) => {
+                        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                            const detail = subscriptionError?.message || status;
+                            showDashboardMessage(`Live notification updates are unavailable: ${detail}`);
+                        }
+                    });
+            }
+
+            window.addEventListener("beforeunload", () => {
+                if (notificationChannel) {
+                    supabaseClient.removeChannel(notificationChannel);
+                }
+            });
+
+            const name = metadata.full_name || user.email || "Student";
+            const avatar = document.getElementById("userAvatar");
+            const initial = name.charAt(0).toUpperCase();
+            document.getElementById("userName").textContent = name;
+            avatar.textContent = initial;
+            document.getElementById("userSchool").textContent =
+                metadata.university || "Student Account";
+            document.getElementById("welcomeName").textContent = name.split(/\s+/)[0];
+
+            const { data: profile, error: profileError } = await supabaseClient
+                .from("profiles")
+                .select("full_name, phone, university, department, level, bio, skills, experience, portfolio_url, profile_image_url")
+                .eq("id", user.id)
+                .maybeSingle();
+
+            if (profileError) {
+                showDashboardMessage(`Unable to load your profile progress: ${profileError.message}`);
+                return;
+            }
+
+            if (profile) {
+                if (profile.profile_image_url) {
+                    window.setAccountAvatar(
+                        avatar,
+                        profile.profile_image_url,
+                        name,
+                        `${profile.full_name || name}'s profile picture`
+                    );
+                }
+
+                const profileFields = [
+                    profile.full_name,
+                    profile.phone,
+                    profile.university,
+                    profile.department,
+                    profile.level,
+                    profile.bio,
+                    Array.isArray(profile.skills) ? profile.skills.length : 0,
+                    profile.experience,
+                    profile.portfolio_url,
+                    profile.profile_image_url
+                ];
+                const completedFields = profileFields.filter(Boolean).length;
+                document.getElementById("profilePercent").textContent =
+                    `${Math.round((completedFields / profileFields.length) * 100)}%`;
+            }
+        });
+    </script>
+
+</body>
+
+</html>

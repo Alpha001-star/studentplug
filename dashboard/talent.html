@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discover Talent | StudentPlug</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f4f8f5;
+            color: #173b28;
+            font-family: Arial, sans-serif;
+        }
+
+        .talent-container {
+            max-width: 1250px;
+            margin: auto;
+            padding: 35px 22px;
+        }
+
+        .talent-header {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+
+        .talent-heading {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .talent-header h1 {
+            margin-bottom: 8px;
+        }
+
+        .talent-header p {
+            color: #839087;
+            font-size: 14px;
+        }
+
+        .search-section button {
+            background: #159447;
+            color: white;
+            text-decoration: none;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .header-menu-toggle {
+            display: grid;
+            place-items: center;
+            flex: 0 0 48px;
+            width: 48px;
+            height: 46px;
+            border: 1px solid #dfe8e1;
+            border-radius: 8px;
+            background: white;
+            color: #173b28;
+            cursor: pointer;
+        }
+
+        .header-menu-toggle span,
+        .header-menu-toggle span::before,
+        .header-menu-toggle span::after {
+            display: block;
+            width: 20px;
+            height: 2px;
+            border-radius: 2px;
+            background: currentColor;
+        }
+
+        .header-menu-toggle span {
+            position: relative;
+        }
+
+        .header-menu-toggle span::before,
+        .header-menu-toggle span::after {
+            position: absolute;
+            left: 0;
+            content: "";
+        }
+
+        .header-menu-toggle span::before {
+            top: -6px;
+        }
+
+        .header-menu-toggle span::after {
+            top: 6px;
+        }
+
+        .talent-shortcuts > a {
+            background: #f3f7f5;
+            color: #173b28;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .talent-shortcuts > a:hover,
+        .talent-shortcuts > a[aria-current="page"] {
+            background: #e8f7ed;
+            color: #0b5f4d;
+        }
+
+        html[data-theme="dark"] .talent-shortcuts > a {
+            background: var(--theme-surface-2);
+            color: var(--theme-text);
+        }
+
+        html[data-theme="dark"] .talent-shortcuts > a:hover,
+        html[data-theme="dark"] .talent-shortcuts > a[aria-current="page"] {
+            background: var(--theme-surface-3);
+            color: var(--theme-heading);
+        }
+
+        .search-section {
+            display: grid;
+            grid-template-columns: 1fr 200px auto;
+            gap: 12px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .search-section input,
+        .search-section select {
+            padding: 13px;
+            border: 1px solid #e0e9e2;
+            border-radius: 8px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .talent-count {
+            margin-bottom: 18px;
+            color: #849188;
+            font-size: 14px;
+        }
+
+        .talent-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .talent-card {
+            background: white;
+            border: 1px solid #e7eee8;
+            border-radius: 12px;
+            padding: 23px;
+        }
+
+        .talent-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #159447;
+            color: white;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .talent-card h3 {
+            margin-bottom: 7px;
+        }
+
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 7px;
+            padding: 3px 7px;
+            border-radius: 20px;
+            background: #e4f7ea;
+            color: #17663a;
+            font-size: 10px;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        .talent-headline {
+            font-size: 13px;
+            color: #159447;
+            margin-bottom: 13px;
+        }
+
+        .talent-bio {
+            color: #7e8b82;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 15px;
+        }
+
+        .talent-details {
+            color: #7e8b82;
+            font-size: 12px;
+            line-height: 2;
+            margin-bottom: 15px;
+        }
+
+        .skill-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 20px;
+        }
+
+        .skill-tags span {
+            background: #edf8f0;
+            color: #159447;
+            padding: 7px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .talent-actions {
+            display: flex;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+
+        .talent-actions a {
+            text-decoration: none;
+            padding: 10px 13px;
+            background: #159447;
+            color: white;
+            border-radius: 7px;
+            font-size: 12px;
+        }
+
+        .talent-actions a.secondary {
+            background: #edf8f0;
+            color: #159447;
+        }
+
+        @media(max-width: 900px) {
+            .talent-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 600px) {
+            .talent-container {
+                padding: 20px 12px;
+            }
+
+            .talent-header {
+                align-items: center;
+            }
+
+            .search-section {
+                grid-template-columns: 1fr;
+            }
+
+            .talent-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="talent-container">
+<header class="talent-header">
+
+    <button
+        class="header-menu-toggle"
+        id="talentMenuToggle"
+        type="button"
+        aria-controls="talentShortcuts"
+        aria-expanded="false"
+        aria-label="Open employer navigation menu"
+    >
+        <span aria-hidden="true"></span>
+    </button>
+
+    <div class="talent-heading">
+        <h1>Discover Student Talent</h1>
+
+        <p>
+            Find talented students ready to contribute to your business.
+        </p>
+    </div>
+
+</header>
+
+<div
+    class="shortcut-drawer-backdrop"
+    id="talentMenuBackdrop"
+    aria-hidden="true"
+></div>
+
+<nav
+    class="shortcut-drawer talent-shortcuts"
+    id="talentShortcuts"
+    aria-label="Employer dashboard navigation"
+    aria-hidden="true"
+    inert
+>
+    <div class="shortcut-drawer-header">
+        <span>Employer menu</span>
+        <button
+            class="shortcut-drawer-close"
+            id="talentMenuClose"
+            type="button"
+            aria-label="Close employer navigation menu"
+        >×</button>
+    </div>
+    <a href="employer.html">Dashboard</a>
+    <a href="employer.html#myJobs">My Job Listings</a>
+    <a href="employer.html#postJob">Post a Job</a>
+    <a href="employer.html#applications">Applicants</a>
+    <a href="talent.html" aria-current="page">Find Student Talent</a>
+    <a href="marketplace.html">Services Marketplace</a>
+    <a href="orders.html">My Orders</a>
+    <a href="messages.html">Messages</a>
+</nav>
+
+
+<section class="search-section">
+
+    <input
+        type="search"
+        id="talentSearch"
+        placeholder="Search by name, skill, department or university..."
+    >
+
+    <select id="availabilityFilter">
+        <option value="">All Availability</option>
+        <option value="Available">Available</option>
+        <option value="Part-time">Part-time</option>
+    </select>
+
+    <button id="searchButton">Search Talent</button>
+
+</section>
+
+
+<div id="talentCount" class="talent-count" aria-live="polite"></div>
+<p id="verificationNotice" class="talent-count" role="status" hidden></p>
+
+<section id="talentGrid" class="talent-grid" aria-busy="true">
+
+    <p>Loading student profiles...</p>
+
+</section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseConfigured =
+        SUPABASE_URL.startsWith("https://") &&
+        SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" &&
+        SUPABASE_KEY.trim().length > 0 &&
+        SUPABASE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY";
+    const supabaseClient =
+        supabaseConfigured && window.supabase
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+
+    let allTalent = [];
+
+    const talentGrid = document.getElementById("talentGrid");
+    const talentCount = document.getElementById("talentCount");
+    const verificationNotice = document.getElementById("verificationNotice");
+    const talentMenuToggle = document.getElementById("talentMenuToggle");
+    const talentShortcuts = document.getElementById("talentShortcuts");
+    const talentMenuBackdrop = document.getElementById("talentMenuBackdrop");
+    const talentMenuClose = document.getElementById("talentMenuClose");
+
+    function setTalentMenuOpen(isOpen, restoreFocus = false) {
+        talentShortcuts.classList.toggle("is-open", isOpen);
+        talentMenuBackdrop.classList.toggle("is-open", isOpen);
+        talentShortcuts.setAttribute("aria-hidden", String(!isOpen));
+        talentMenuBackdrop.setAttribute("aria-hidden", String(!isOpen));
+        talentShortcuts.inert = !isOpen;
+        document.body.classList.toggle("shortcut-drawer-open", isOpen);
+        talentMenuToggle.setAttribute("aria-expanded", String(isOpen));
+        talentMenuToggle.setAttribute(
+            "aria-label",
+            isOpen
+                ? "Close employer navigation menu"
+                : "Open employer navigation menu"
+        );
+
+        if (isOpen) talentMenuClose.focus();
+        else if (restoreFocus) talentMenuToggle.focus();
+    }
+
+    talentMenuToggle.addEventListener("click", () => {
+        setTalentMenuOpen(!talentShortcuts.classList.contains("is-open"));
+    });
+
+    talentMenuClose.addEventListener("click", () => {
+        setTalentMenuOpen(false, true);
+    });
+
+    talentMenuBackdrop.addEventListener("click", () => {
+        setTalentMenuOpen(false, true);
+    });
+
+    talentShortcuts.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => setTalentMenuOpen(false));
+    });
+
+    document.addEventListener("keydown", event => {
+        if (
+            event.key === "Escape" &&
+            talentShortcuts.classList.contains("is-open")
+        ) {
+            setTalentMenuOpen(false, true);
+        }
+    });
+
+    function showTalentError(message) {
+        const error = document.createElement("p");
+        error.setAttribute("role", "alert");
+        error.textContent = message;
+        talentGrid.replaceChildren(error);
+        talentGrid.setAttribute("aria-busy", "false");
+        talentCount.textContent = "";
+    }
+
+    async function initializeTalent() {
+        if (!supabaseClient) {
+            showTalentError("Talent discovery is unavailable because Supabase is not configured.");
+            return;
+        }
+
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        const { data: account, error: accountError } =
+            await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", session.user.id)
+                .maybeSingle();
+
+        if (accountError) throw accountError;
+
+        if (account?.role !== "employer") {
+            showTalentError("Only employer accounts can access talent discovery.");
+            return;
+        }
+
+        await loadTalent();
+    }
+
+
+    async function loadTalent() {
+        try {
+            talentGrid.textContent = "Loading student profiles...";
+            talentGrid.setAttribute("aria-busy", "true");
+
+            const { data, error } = await supabaseClient
+                .rpc("get_public_student_talent");
+
+            if (error) {
+                if (error.code === "PGRST202") {
+                    throw new Error(
+                        "Talent discovery is not set up yet. Apply supabase/student-professional-profile.sql to the Supabase project."
+                    );
+                }
+
+                throw error;
+            }
+
+            allTalent = Array.isArray(data) ? data : [];
+            if (allTalent.length) {
+                const { data: verifiedAccounts, error: verificationError } =
+                    await supabaseClient
+                        .from("verified_accounts")
+                        .select("user_id")
+                        .in("user_id", allTalent.map(profile => profile.id));
+
+                if (verificationError?.code === "PGRST205") {
+                    console.warn(
+                        "Verification badges are unavailable because verified_accounts is not in the Supabase schema cache.",
+                        verificationError
+                    );
+                    verificationNotice.textContent =
+                        "Verification badges are unavailable until account verification is configured.";
+                    verificationNotice.hidden = false;
+                } else if (verificationError) {
+                    throw verificationError;
+                }
+
+                const verifiedIds = new Set(
+                    (verifiedAccounts || []).map(account => account.user_id)
+                );
+                allTalent = allTalent.map(profile => ({
+                    ...profile,
+                    is_verified: verifiedIds.has(profile.id)
+                }));
+            }
+            displayTalent(allTalent);
+        } catch (error) {
+            console.error("Unable to load student talent:", error);
+            showTalentError(error.message || "Unable to load student profiles.");
+        } finally {
+            talentGrid.setAttribute("aria-busy", "false");
+        }
+    }
+
+
+    function displayTalent(profiles) {
+        talentGrid.replaceChildren();
+        talentCount.textContent =
+            `${profiles.length} student profile(s) found`;
+
+        if (!profiles.length) {
+            talentGrid.textContent = "No matching public student profiles found.";
+            return;
+        }
+
+        profiles.forEach(profile => {
+            const card = document.createElement("article");
+            const fullName = profile.full_name || "Student";
+            card.className = "talent-card";
+
+            const initials = fullName
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(word => word[0] || "")
+                .join("")
+                .toUpperCase();
+
+            const avatar = document.createElement("div");
+            avatar.className = "talent-avatar";
+            avatar.textContent = initials || "SP";
+
+            const name = document.createElement("h3");
+            name.textContent = fullName;
+            if (profile.is_verified) {
+                const badge = document.createElement("span");
+                badge.className = "verified-badge";
+                badge.textContent = "✓ Verified";
+                name.appendChild(badge);
+            }
+
+            const headline = document.createElement("p");
+            headline.className = "talent-headline";
+            headline.textContent = profile.headline || "Student";
+
+            const bio = document.createElement("p");
+            bio.className = "talent-bio";
+            bio.textContent =
+                profile.bio || "This student has not added a biography yet.";
+
+            const details = document.createElement("div");
+            details.className = "talent-details";
+            details.textContent = [
+                profile.university,
+                profile.department,
+                profile.education_level,
+                profile.location,
+                profile.availability
+            ].filter(Boolean).join(" • ");
+
+            const skills = document.createElement("div");
+            skills.className = "skill-tags";
+
+            (Array.isArray(profile.skills) ? profile.skills : []).forEach(skill => {
+                const tag = document.createElement("span");
+                tag.textContent = skill;
+                skills.appendChild(tag);
+            });
+
+
+            const actions = document.createElement("div");
+            actions.className = "talent-actions";
+
+            const contact = document.createElement("a");
+            contact.href = `messages.html?user=${encodeURIComponent(profile.id)}`;
+            contact.textContent = "Message Student";
+            contact.setAttribute("aria-label", `Message ${fullName}`);
+            actions.appendChild(contact);
+
+            [
+                ["Portfolio", profile.portfolio_url],
+                ["LinkedIn", profile.linkedin_url],
+                ["GitHub", profile.github_url]
+            ].forEach(([label, value]) => {
+                const url = getSafeHttpUrl(value);
+                if (!url) return;
+
+                const link = document.createElement("a");
+                link.href = url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = label;
+                link.className = "secondary";
+                actions.appendChild(link);
+            });
+
+            card.append(
+                avatar,
+                name,
+                headline,
+                bio,
+                details,
+                skills,
+                actions
+            );
+
+            talentGrid.appendChild(card);
+        });
+    }
+
+
+    function getSafeHttpUrl(value) {
+        if (typeof value !== "string" || !value.trim()) return null;
+
+        try {
+            const url = new URL(value);
+
+            return ["https:", "http:"].includes(url.protocol)
+                ? url.href
+                : null;
+        } catch {
+            return null;
+        }
+    }
+
+
+    // Search and filters
+
+    function filterTalent() {
+        const search = document.getElementById("talentSearch")
+            .value.toLowerCase().trim();
+
+        const availability = document.getElementById("availabilityFilter")
+            .value;
+
+        const filtered = allTalent.filter(profile => {
+            const searchable = [
+                profile.full_name,
+                profile.headline,
+                profile.bio,
+                profile.university,
+                profile.department,
+                profile.education_level,
+                profile.location,
+                ...(profile.skills || [])
+            ].filter(Boolean).join(" ").toLowerCase();
+
+            const matchesSearch = searchable.includes(search);
+
+            const matchesAvailability =
+                !availability || profile.availability === availability;
+
+            return matchesSearch && matchesAvailability;
+        });
+
+        displayTalent(filtered);
+    }
+
+
+    document.getElementById("searchButton")
+        .addEventListener("click", filterTalent);
+
+    document.getElementById("talentSearch")
+        .addEventListener("input", filterTalent);
+
+    document.getElementById("availabilityFilter")
+        .addEventListener("change", filterTalent);
+
+
+    initializeTalent().catch(error => {
+        console.error("Unable to initialize talent discovery:", error);
+        showTalentError(error.message || "Unable to open talent discovery.");
+    });
+</script>
+</body>
+</html>

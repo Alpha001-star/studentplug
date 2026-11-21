@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dispute Management | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f4f7f5; color: #183b29; }
+        .dispute-admin { max-width: 1400px; margin: 35px auto; padding: 20px; }
+        .page-header, .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .page-header { margin-bottom: 30px; }
+        .page-header p, .panel-heading p { color: #849087; }
+        .page-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 17px; margin-bottom: 25px; }
+        .stat-card, .dispute-panel { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .stat-card { padding: 23px; }
+        .stat-card span { color: #849087; font-size: 13px; }
+        .stat-card h2 { color: #159447; font-size: 30px; }
+        .dispute-panel { padding: 25px; }
+        .filters { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin: 25px 0; }
+        .filters input, .filters select, .modal-content select, .modal-content textarea { width: 100%; padding: 13px; border: 1px solid #dce5df; border-radius: 7px; outline: none; }
+        button { cursor: pointer; }
+        .panel-heading button, #saveDecision, #sendReply { background: #159447; color: white; padding: 12px 17px; border: none; border-radius: 7px; font-weight: bold; }
+        .dispute-item { border: 1px solid #e5ece7; border-radius: 9px; padding: 19px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .dispute-item h3 { margin: 0 0 10px; }
+        .dispute-item p { font-size: 13px; color: #849087; }
+        .status-badge { display: inline-block; background: #e8f7ed; color: #159447; padding: 7px 11px; border-radius: 20px; font-size: 11px; }
+        .review-button { background: #103d28; color: white; border: none; padding: 11px 15px; border-radius: 7px; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 15px; z-index: 1000; }
+        .modal[hidden] { display: none; }
+        .modal-content { position: relative; background: white; width: 100%; max-width: 750px; max-height: 92vh; overflow-y: auto; border-radius: 12px; padding: 28px; }
+        .close-modal { position: absolute; top: 15px; right: 20px; border: none; background: none; font-size: 28px; }
+        .modal-content label { display: block; margin: 17px 0 8px; font-size: 13px; font-weight: bold; }
+        .modal-content textarea { min-height: 90px; resize: vertical; font-family: inherit; }
+        .messages-container { max-height: 260px; overflow-y: auto; background: #f5f8f6; padding: 15px; border-radius: 8px; }
+        .message-item { background: white; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .message-item.admin-message { border-left: 4px solid #159447; }
+        .message-item p { line-height: 1.5; overflow-wrap: anywhere; }
+        .message-item small { color: #849087; }
+        #adminReplyForm { margin: 15px 0 25px; }
+        #adminReplyForm button { margin-top: 10px; }
+        #saveDecision { margin-top: 17px; }
+        .timeline-list, .report-list { max-height: 220px; overflow-y: auto; background: #f5f8f6; padding: 12px; border-radius: 8px; }
+        .timeline-item, .report-item { background: white; border-left: 3px solid #159447; padding: 10px; margin-bottom: 8px; }
+        .timeline-item small, .report-item small { display: block; color: #849087; margin-top: 5px; }
+        @media(max-width: 800px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .page-header, .panel-heading { align-items: flex-start; flex-direction: column; }
+        }
+        @media(max-width: 500px) {
+            .dispute-admin { padding: 12px; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .filters { grid-template-columns: 1fr; }
+            .dispute-item { align-items: flex-start; flex-direction: column; }
+            .modal-content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<main class="dispute-admin">
+    <header class="page-header">
+        <div><h1>Dispute Management Centre</h1><p>Review complaints and manage transaction disputes.</p></div>
+        <a href="index.html">&#8592; Admin Dashboard</a>
+    </header>
+    <section class="stats-grid">
+        <div class="stat-card"><span>Total Disputes</span><h2 id="totalDisputes">0</h2></div>
+        <div class="stat-card"><span>Open</span><h2 id="openDisputes">0</h2></div>
+        <div class="stat-card"><span>Under Review</span><h2 id="reviewDisputes">0</h2></div>
+        <div class="stat-card"><span>Resolved</span><h2 id="resolvedDisputes">0</h2></div>
+    </section>
+    <section class="dispute-panel">
+        <div class="panel-heading">
+            <div><h2>Customer Disputes</h2><p>Investigate complaints submitted to StudentPlug.</p></div>
+            <button id="refreshDisputes">Refresh</button>
+        </div>
+        <div class="filters">
+            <input type="search" id="searchDisputes" placeholder="Search disputes...">
+            <select id="statusFilter">
+                <option value="all">All statuses</option>
+                <option value="open">Open</option>
+                <option value="under_review">Under review</option>
+                <option value="awaiting_response">Awaiting response</option>
+                <option value="resolved">Resolved</option>
+                <option value="rejected">Rejected</option>
+            </select>
+        </div>
+        <div id="disputeList">Loading disputes...</div>
+    </section>
+    <div class="modal" id="disputeModal" hidden>
+        <div class="modal-content">
+            <button id="closeModal" class="close-modal">&times;</button>
+            <h2 id="modalTitle">Dispute Investigation</h2>
+            <div id="disputeInformation"></div>
+            <hr>
+            <h3>Dispute Conversation</h3>
+            <div id="disputeMessages" class="messages-container">Loading messages...</div>
+            <h3>Activity Timeline</h3>
+            <div id="adminTimeline" class="timeline-list">Loading timeline...</div>
+            <form id="adminReplyForm">
+                <textarea id="adminReply" maxlength="5000" required placeholder="Write a response..."></textarea>
+                <button type="submit" id="sendReply">Send Response</button>
+            </form>
+            <hr>
+            <h3>Investigation Decision</h3>
+            <label for="decisionStatus">Dispute Status</label>
+            <select id="decisionStatus">
+                <option value="open">Open</option>
+                <option value="under_review">Under Review</option>
+                <option value="awaiting_response">Awaiting Response</option>
+                <option value="resolved">Resolved</option>
+                <option value="rejected">Rejected</option>
+            </select>
+            <label for="resolutionType">Resolution</label>
+            <select id="resolutionType">
+                <option value="">Not decided</option>
+                <option value="buyer_favoured">Buyer favoured</option>
+                <option value="seller_favoured">Seller favoured</option>
+                <option value="mutual_agreement">Mutual agreement</option>
+                <option value="no_action">No action</option>
+            </select>
+            <label for="resolutionNote">Decision Explanation</label>
+            <textarea id="resolutionNote" maxlength="3000" placeholder="Explain the investigation outcome..."></textarea>
+            <button id="saveDecision">Save Decision</button>
+            <p id="decisionMessage"></p>
+            <hr>
+            <h3>Generate Review Report</h3>
+            <label for="reportFinding">Finding</label>
+            <textarea id="reportFinding" maxlength="3000" placeholder="Summarize the investigation findings..."></textarea>
+            <label for="reportRecommendation">Recommendation</label>
+            <textarea id="reportRecommendation" maxlength="3000" placeholder="Recommend the next action or outcome..."></textarea>
+            <label for="reportOutcome">Outcome</label>
+            <select id="reportOutcome">
+                <option value="pending">Pending</option>
+                <option value="buyer_favoured">Buyer favoured</option>
+                <option value="seller_favoured">Seller favoured</option>
+                <option value="mutual_agreement">Mutual agreement</option>
+                <option value="no_action">No action</option>
+            </select>
+            <button id="generateReport">Generate Report</button>
+            <p id="reportMessage"></p>
+            <h3>Review Reports</h3>
+            <div id="adminReports" class="report-list">No reports yet.</div>
+        </div>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let adminDisputes = [], selectedDispute = null, disputeUsers = {};
+
+    async function initializeDisputeAdmin() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session) { window.location.href = "../login.html"; return; }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            alert("Administrator access required."); window.location.href = "../login.html"; return;
+        }
+        await loadAdminDisputes();
+    }
+
+    async function loadAdminDisputes() {
+        const container = document.getElementById("disputeList");
+        container.textContent = "Loading disputes...";
+        const { data, error } = await supabaseClient.rpc("admin_get_studentplug_disputes", { p_limit: 500 });
+        if (error) { container.textContent = error.message; return; }
+        adminDisputes = data || [];
+        await loadDisputeUsers();
+        updateDisputeStats();
+        displayAdminDisputes();
+    }
+
+    async function loadDisputeUsers() {
+        const ids = [...new Set(adminDisputes.map(dispute => dispute.opened_by).filter(Boolean))];
+        if (!ids.length) return;
+        const { data, error } = await supabaseClient.from("profiles").select("id,full_name,email").in("id", ids);
+        if (error) return;
+        disputeUsers = {};
+        (data || []).forEach(user => disputeUsers[user.id] = user);
+    }
+
+    function updateDisputeStats() {
+        document.getElementById("totalDisputes").textContent = adminDisputes.length;
+        document.getElementById("openDisputes").textContent = adminDisputes.filter(d => d.status === "open").length;
+        document.getElementById("reviewDisputes").textContent = adminDisputes.filter(d =>
+            ["under_review", "investigating", "awaiting_response"].includes(d.status)).length;
+        document.getElementById("resolvedDisputes").textContent = adminDisputes.filter(d =>
+            ["resolved", "rejected"].includes(d.status)).length;
+    }
+
+    function displayAdminDisputes() {
+        const container = document.getElementById("disputeList");
+        const search = document.getElementById("searchDisputes").value.toLowerCase().trim();
+        const status = document.getElementById("statusFilter").value;
+        const filtered = adminDisputes.filter(dispute => {
+            const user = disputeUsers[dispute.opened_by];
+            const matchesSearch = (dispute.subject || "").toLowerCase().includes(search) ||
+                (dispute.description || "").toLowerCase().includes(search) ||
+                (user?.email || "").toLowerCase().includes(search) ||
+                (user?.full_name || "").toLowerCase().includes(search);
+            return matchesSearch && (status === "all" || dispute.status === status);
+        });
+        container.innerHTML = "";
+        if (!filtered.length) { container.textContent = "No disputes found."; return; }
+        filtered.forEach(dispute => {
+            const user = disputeUsers[dispute.opened_by];
+            const item = document.createElement("div"); item.className = "dispute-item";
+            const details = document.createElement("div");
+            const title = document.createElement("h3"); title.textContent = dispute.subject;
+            const description = document.createElement("p");
+            description.textContent = (dispute.description || "").slice(0, 160) + ((dispute.description || "").length > 160 ? "..." : "");
+            const owner = document.createElement("p");
+            owner.textContent = "Submitted by: " + (user?.full_name || "Unknown") + " (" + (user?.email || "Unavailable") + ")";
+            const statusBadge = document.createElement("span"); statusBadge.className = "status-badge";
+            statusBadge.textContent = dispute.status.replaceAll("_", " ");
+            const date = document.createElement("p"); date.textContent = new Date(dispute.created_at).toLocaleString();
+            details.append(title, description, owner, statusBadge, date);
+            const button = document.createElement("button"); button.className = "review-button"; button.textContent = "Review Dispute";
+            button.addEventListener("click", () => openAdminDispute(dispute.id));
+            item.append(details, button); container.appendChild(item);
+        });
+    }
+
+    async function openAdminDispute(disputeId) {
+        selectedDispute = adminDisputes.find(dispute => dispute.id === disputeId);
+        if (!selectedDispute) return;
+        const user = disputeUsers[selectedDispute.opened_by];
+        document.getElementById("modalTitle").textContent = selectedDispute.subject;
+        const information = document.getElementById("disputeInformation"); information.innerHTML = "";
+        const rows = [
+            ["Submitted by", user?.full_name || "Unknown"], ["Email", user?.email || "Unavailable"],
+            ["Order ID", selectedDispute.order_id], ["Reason", selectedDispute.reason?.replaceAll("_", " ") || ""],
+            ["Description", selectedDispute.description], ["Date", new Date(selectedDispute.created_at).toLocaleString()]
+        ];
+        rows.forEach(([label, value]) => {
+            const row = document.createElement("p"); const strong = document.createElement("strong");
+            strong.textContent = label + ": "; const span = document.createElement("span");
+            span.textContent = String(value); row.append(strong, span); information.appendChild(row);
+        });
+        document.getElementById("decisionStatus").value =
+            selectedDispute.status === "investigating" ? "under_review" : selectedDispute.status;
+        document.getElementById("resolutionType").value = selectedDispute.resolution_type || "";
+        document.getElementById("resolutionNote").value = selectedDispute.resolution_note || "";
+        document.getElementById("decisionMessage").textContent = "";
+        document.getElementById("disputeModal").hidden = false;
+        await loadDisputeMessages(disputeId);
+        await loadAdminTimeline(disputeId);
+        await loadAdminReports(disputeId);
+    }
+
+    async function loadAdminTimeline(disputeId) {
+        const container = document.getElementById("adminTimeline");
+        container.textContent = "Loading timeline...";
+        const { data, error } = await supabaseClient.rpc("get_dispute_timeline", { p_dispute_id: disputeId });
+        if (error) { container.textContent = error.message; return; }
+        container.innerHTML = "";
+        if (!data?.length) { container.textContent = "No activity yet."; return; }
+        data.forEach(activity => {
+            const item = document.createElement("div"); item.className = "timeline-item";
+            const title = document.createElement("strong"); title.textContent = activity.title;
+            const description = document.createElement("p"); description.textContent = activity.description || "";
+            const date = document.createElement("small"); date.textContent = new Date(activity.created_at).toLocaleString();
+            item.append(title, description, date); container.appendChild(item);
+        });
+    }
+
+    async function loadAdminReports(disputeId) {
+        const container = document.getElementById("adminReports");
+        container.textContent = "Loading reports...";
+        const { data, error } = await supabaseClient.rpc("admin_get_dispute_review_reports", { p_dispute_id: disputeId });
+        if (error) { container.textContent = error.message; return; }
+        container.innerHTML = "";
+        if (!data?.length) { container.textContent = "No reports yet."; return; }
+        data.forEach(report => {
+            const item = document.createElement("div"); item.className = "report-item";
+            const finding = document.createElement("strong"); finding.textContent = "Finding: " + report.finding;
+            const recommendation = document.createElement("p"); recommendation.textContent = "Recommendation: " + report.recommendation;
+            const outcome = document.createElement("p"); outcome.textContent = "Outcome: " + report.outcome.replaceAll("_", " ");
+            const date = document.createElement("small"); date.textContent = new Date(report.created_at).toLocaleString();
+            item.append(finding, recommendation, outcome, date); container.appendChild(item);
+        });
+    }
+
+    async function loadDisputeMessages(disputeId) {
+        const container = document.getElementById("disputeMessages");
+        container.textContent = "Loading messages...";
+        const { data, error } = await supabaseClient.rpc("admin_get_studentplug_dispute_messages", { p_dispute_id: disputeId });
+        if (error) { container.textContent = error.message; return; }
+        container.innerHTML = "";
+        if (!data.length) { container.textContent = "No messages yet."; return; }
+        data.forEach(message => {
+            const item = document.createElement("div");
+            item.className = message.is_admin ? "message-item admin-message" : "message-item";
+            const sender = document.createElement("strong");
+            sender.textContent = message.is_admin ? "StudentPlug Admin" : "Dispute Participant";
+            const text = document.createElement("p"); text.textContent = message.message;
+            const date = document.createElement("small"); date.textContent = new Date(message.created_at).toLocaleString();
+            item.append(sender, text, date); container.appendChild(item);
+        });
+        container.scrollTop = container.scrollHeight;
+    }
+
+    document.getElementById("adminReplyForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!selectedDispute) return;
+        const input = document.getElementById("adminReply");
+        const message = input.value.trim();
+        if (!message) return;
+        const button = document.getElementById("sendReply");
+        button.disabled = true; button.textContent = "Sending...";
+        const { error } = await supabaseClient.rpc("send_studentplug_dispute_message", {
+            p_dispute_id: selectedDispute.id, p_message: message
+        });
+        button.disabled = false; button.textContent = "Send Response";
+        if (error) { alert(error.message); return; }
+        input.value = ""; await loadDisputeMessages(selectedDispute.id);
+    });
+
+    document.getElementById("saveDecision").addEventListener("click", async function() {
+        if (!selectedDispute) return;
+        const status = document.getElementById("decisionStatus").value;
+        const resolution = document.getElementById("resolutionType").value || null;
+        const note = document.getElementById("resolutionNote").value.trim();
+        this.disabled = true; this.textContent = "Saving...";
+        const { data, error } = await supabaseClient.rpc("admin_resolve_studentplug_dispute", {
+            p_dispute_id: selectedDispute.id, p_status: status,
+            p_resolution: resolution, p_resolution_note: note
+        });
+        this.disabled = false; this.textContent = "Save Decision";
+        if (error) { document.getElementById("decisionMessage").textContent = error.message; return; }
+        if (!data) { document.getElementById("decisionMessage").textContent = "Dispute could not be updated."; return; }
+        document.getElementById("decisionMessage").textContent = "Decision saved successfully.";
+        await loadAdminDisputes(); selectedDispute = null;
+        setTimeout(() => document.getElementById("disputeModal").hidden = true, 700);
+    });
+
+    document.getElementById("generateReport").addEventListener("click", async function() {
+        if (!selectedDispute) return;
+        const finding = document.getElementById("reportFinding").value.trim();
+        const recommendation = document.getElementById("reportRecommendation").value.trim();
+        const outcome = document.getElementById("reportOutcome").value;
+        const message = document.getElementById("reportMessage");
+        if (!finding || !recommendation) {
+            message.textContent = "Finding and recommendation are required.";
+            return;
+        }
+        this.disabled = true; this.textContent = "Generating...";
+        const { data, error } = await supabaseClient.rpc("admin_generate_dispute_review_report", {
+            p_dispute_id: selectedDispute.id,
+            p_finding: finding,
+            p_recommendation: recommendation,
+            p_outcome: outcome,
+            p_evidence_summary: {}
+        });
+        this.disabled = false; this.textContent = "Generate Report";
+        if (error) { message.textContent = error.message; return; }
+        if (!data) { message.textContent = "Report could not be generated."; return; }
+        message.textContent = "Review report generated successfully.";
+        document.getElementById("reportFinding").value = "";
+        document.getElementById("reportRecommendation").value = "";
+        await loadAdminReports(selectedDispute.id);
+        await loadAdminTimeline(selectedDispute.id);
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => {
+        document.getElementById("disputeModal").hidden = true; selectedDispute = null;
+    });
+    document.getElementById("disputeModal").addEventListener("click", event => {
+        if (event.target.id === "disputeModal") {
+            document.getElementById("disputeModal").hidden = true; selectedDispute = null;
+        }
+    });
+    document.getElementById("searchDisputes").addEventListener("input", displayAdminDisputes);
+    document.getElementById("statusFilter").addEventListener("change", displayAdminDisputes);
+    document.getElementById("refreshDisputes").addEventListener("click", loadAdminDisputes);
+    initializeDisputeAdmin();
+</script>
+</body>
+</html>

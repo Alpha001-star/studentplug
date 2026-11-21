@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="../dashboard/theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Management | StudentPlug Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f4f7f5;
+            color: #173d29;
+            font-family: Arial, sans-serif;
+        }
+        .admin-container { max-width: 1400px; margin: 35px auto; padding: 20px; }
+        .page-header, .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        .page-header { margin-bottom: 30px; }
+        .page-header p, .section-heading p { color: #718078; }
+        .back-button { color: #159447; font-weight: bold; text-decoration: none; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+        .stat-card, .management-card {
+            border: 1px solid #e6ece8;
+            border-radius: 12px;
+            background: white;
+        }
+        .stat-card { padding: 23px; }
+        .stat-card span { color: #718078; font-size: 13px; }
+        .stat-card h2 { margin: 10px 0 0; color: #159447; font-size: 30px; }
+        .management-card { padding: 25px; }
+        .section-heading { margin-bottom: 20px; }
+        .section-heading p { margin-bottom: 0; font-size: 13px; }
+        button, input, select, textarea { font: inherit; }
+        button {
+            border: 0;
+            border-radius: 7px;
+            padding: 11px 16px;
+            background: #159447;
+            color: white;
+            cursor: pointer;
+        }
+        button:disabled { cursor: wait; opacity: .6; }
+        button.secondary { background: #64736a; }
+        button.danger { background: #c83232; }
+        .filters { display: flex; gap: 12px; margin: 20px 0; }
+        .filters input, .filters select {
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+        }
+        .filters input { flex: 1; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; min-width: 850px; border-collapse: collapse; }
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #edf1ee;
+            text-align: left;
+            font-size: 13px;
+            vertical-align: top;
+        }
+        th { background: #f8faf8; color: #718078; }
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            text-transform: capitalize;
+        }
+        .status.pending { background: #fff2d5; color: #946800; }
+        .status.qualified { background: #e2f5e8; color: #13753a; }
+        .status.rejected { background: #ffe7e7; color: #c83232; }
+        .status.rewarded { background: #e1edff; color: #2865a5; }
+        .message { min-height: 1.4em; color: #718078; }
+        .message.error { color: #c83232; }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, .55);
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            padding: 28px;
+            border-radius: 12px;
+            background: white;
+        }
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            padding: 4px 10px;
+            background: transparent;
+            color: #173d29;
+            font-size: 25px;
+        }
+        .review-details { margin: 18px 0; }
+        .review-details p { margin: 8px 0; overflow-wrap: anywhere; }
+        .modal-content label { display: block; margin-bottom: 8px; font-weight: bold; }
+        .modal-content textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            resize: vertical;
+        }
+        .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+        .modal-actions button { flex: 1; }
+        @media (max-width: 750px) {
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .filters, .section-heading { align-items: stretch; flex-direction: column; }
+            .admin-container { margin-top: 15px; padding: 13px; }
+            .management-card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+<main class="admin-container">
+    <header class="page-header">
+        <div>
+            <h1>Referral Management</h1>
+            <p>Monitor and review StudentPlug referrals.</p>
+        </div>
+        <a class="back-button" href="index.html">Admin Dashboard</a>
+    </header>
+
+    <section class="stats-grid" aria-label="Referral statistics">
+        <div class="stat-card"><span>Total referrals</span><h2 id="totalReferrals">0</h2></div>
+        <div class="stat-card"><span>Pending review</span><h2 id="pendingReferrals">0</h2></div>
+        <div class="stat-card"><span>Qualified</span><h2 id="qualifiedReferrals">0</h2></div>
+        <div class="stat-card"><span>Rejected</span><h2 id="rejectedReferrals">0</h2></div>
+    </section>
+
+    <section class="management-card">
+        <div class="section-heading">
+            <div>
+                <h2>Referral Records</h2>
+                <p>Qualifying a referral records its status; it does not issue a reward payment.</p>
+            </div>
+            <button type="button" id="refreshButton">Refresh</button>
+        </div>
+        <div class="filters">
+            <input id="searchReferral" type="search" placeholder="Search names or referral code..." aria-label="Search referrals">
+            <select id="statusFilter" aria-label="Filter referrals by status">
+                <option value="all">All referrals</option>
+                <option value="pending">Pending</option>
+                <option value="qualified">Qualified</option>
+                <option value="rejected">Rejected</option>
+                <option value="rewarded">Rewarded</option>
+            </select>
+        </div>
+        <p id="pageMessage" class="message" role="status">Loading referrals...</p>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Referrer</th>
+                        <th>Referred user</th>
+                        <th>Referral code</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="referralTable"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<div class="modal" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-content">
+        <button type="button" class="close-modal" id="closeModal" aria-label="Close review">&times;</button>
+        <h2 id="modalTitle">Review referral</h2>
+        <div class="review-details" id="reviewDetails"></div>
+        <label for="adminNote">Administrative note</label>
+        <textarea id="adminNote" rows="4" maxlength="1000" placeholder="Optional review note"></textarea>
+        <p id="reviewMessage" class="message" role="status"></p>
+        <div class="modal-actions">
+            <button type="button" class="danger" id="rejectReferral">Reject referral</button>
+            <button type="button" id="approveReferral">Qualify referral</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    const referralTable = document.getElementById("referralTable");
+    const reviewModal = document.getElementById("reviewModal");
+    const pageMessage = document.getElementById("pageMessage");
+    let allReferrals = [];
+    let selectedReferral = null;
+
+    function setMessage(element, text, isError = false) {
+        element.textContent = text;
+        element.classList.toggle("error", isError);
+    }
+
+    function appendCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent = value || "-";
+        row.appendChild(cell);
+        return cell;
+    }
+
+    function updateStats() {
+        document.getElementById("totalReferrals").textContent = allReferrals.length;
+        document.getElementById("pendingReferrals").textContent =
+            allReferrals.filter(item => item.status === "pending").length;
+        document.getElementById("qualifiedReferrals").textContent =
+            allReferrals.filter(item => item.status === "qualified").length;
+        document.getElementById("rejectedReferrals").textContent =
+            allReferrals.filter(item => item.status === "rejected").length;
+    }
+
+    function displayReferrals() {
+        const search = document.getElementById("searchReferral").value.trim().toLowerCase();
+        const statusFilter = document.getElementById("statusFilter").value;
+        const filtered = allReferrals.filter(item => {
+            const searchable = [
+                item.referrer_name,
+                item.referrer_email,
+                item.referred_name,
+                item.referred_email,
+                item.referral_code
+            ].join(" ").toLowerCase();
+            return searchable.includes(search) &&
+                (statusFilter === "all" || item.status === statusFilter);
+        });
+
+        referralTable.replaceChildren();
+        if (!filtered.length) {
+            const row = document.createElement("tr");
+            appendCell(row, allReferrals.length ? "No matching referrals found." : "No referrals found.");
+            row.firstElementChild.colSpan = 6;
+            referralTable.appendChild(row);
+            return;
+        }
+
+        filtered.forEach(item => {
+            const row = document.createElement("tr");
+            appendCell(row, item.referrer_name || item.referrer_email || "Unknown");
+            appendCell(row, item.referred_name || item.referred_email || "Unknown");
+            appendCell(row, item.referral_code);
+            appendCell(row, item.created_at ? new Date(item.created_at).toLocaleDateString() : "-");
+
+            const statusCell = appendCell(row, "");
+            const badge = document.createElement("span");
+            badge.className = `status ${item.status}`;
+            badge.textContent = item.status;
+            statusCell.appendChild(badge);
+
+            const actionCell = appendCell(row, "");
+            if (item.status === "pending") {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = "Review";
+                button.addEventListener("click", () => openReviewModal(item));
+                actionCell.appendChild(button);
+            } else {
+                actionCell.textContent = item.admin_note || "Reviewed";
+            }
+            referralTable.appendChild(row);
+        });
+    }
+
+    async function initializeAdminReferrals() {
+        if (!supabaseClient) {
+            setMessage(pageMessage, "Supabase did not load. Check your connection and reload.", true);
+            return;
+        }
+
+        try {
+            const { data: { session }, error: sessionError } =
+                await supabaseClient.auth.getSession();
+            if (sessionError) throw sessionError;
+            if (!session) {
+                window.location.href = "../login.html";
+                return;
+            }
+
+            const { data: profile, error: profileError } = await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", session.user.id)
+                .maybeSingle();
+            if (profileError) throw profileError;
+            if (profile?.role !== "admin") {
+                setMessage(pageMessage, "Administrator access required.", true);
+                return;
+            }
+
+            await loadAdminReferrals();
+        } catch (error) {
+            console.error("Unable to initialize referral management:", error);
+            setMessage(pageMessage, error.message || "Unable to initialize referral management.", true);
+        }
+    }
+
+    async function loadAdminReferrals() {
+        setMessage(pageMessage, "Loading referrals...");
+        const { data, error } = await supabaseClient.rpc("admin_list_referrals");
+        if (error) {
+            console.error("Unable to load referrals:", error);
+            allReferrals = [];
+            updateStats();
+            displayReferrals();
+            setMessage(
+                pageMessage,
+                error.message || "Unable to load referrals. Apply supabase/admin-referrals.sql.",
+                true
+            );
+            return;
+        }
+
+        allReferrals = data || [];
+        updateStats();
+        displayReferrals();
+        setMessage(pageMessage, `${allReferrals.length} referral record(s).`);
+    }
+
+    function openReviewModal(referral) {
+        selectedReferral = referral;
+        const details = document.getElementById("reviewDetails");
+        details.replaceChildren();
+        [
+            ["Referrer", referral.referrer_name || referral.referrer_email],
+            ["Referred user", referral.referred_name || referral.referred_email],
+            ["Referral code", referral.referral_code],
+            ["Registration date", referral.created_at
+                ? new Date(referral.created_at).toLocaleString()
+                : "-"]
+        ].forEach(([label, value]) => {
+            const paragraph = document.createElement("p");
+            const strong = document.createElement("strong");
+            strong.textContent = `${label}: `;
+            paragraph.append(strong, document.createTextNode(value || "Not available"));
+            details.appendChild(paragraph);
+        });
+        document.getElementById("adminNote").value = referral.admin_note || "";
+        setMessage(document.getElementById("reviewMessage"), "");
+        reviewModal.classList.add("active");
+    }
+
+    async function reviewReferral(decision) {
+        if (!selectedReferral) return;
+        const buttons = [
+            document.getElementById("approveReferral"),
+            document.getElementById("rejectReferral")
+        ];
+        const message = document.getElementById("reviewMessage");
+        buttons.forEach(button => button.disabled = true);
+        setMessage(message, "Processing review...");
+
+        try {
+            const { error } = await supabaseClient.rpc("admin_review_referral", {
+                p_referral_id: selectedReferral.id,
+                p_decision: decision,
+                p_admin_note: document.getElementById("adminNote").value.trim() || null
+            });
+            if (error) throw error;
+            await loadAdminReferrals();
+            reviewModal.classList.remove("active");
+            selectedReferral = null;
+        } catch (error) {
+            console.error("Unable to review referral:", error);
+            setMessage(message, error.message || "Unable to update referral.", true);
+        } finally {
+            buttons.forEach(button => button.disabled = false);
+        }
+    }
+
+    document.getElementById("approveReferral").addEventListener(
+        "click",
+        () => reviewReferral("qualified")
+    );
+    document.getElementById("rejectReferral").addEventListener(
+        "click",
+        () => reviewReferral("rejected")
+    );
+    document.getElementById("closeModal").addEventListener("click", () => {
+        reviewModal.classList.remove("active");
+        selectedReferral = null;
+    });
+    document.getElementById("refreshButton").addEventListener("click", loadAdminReferrals);
+    document.getElementById("searchReferral").addEventListener("input", displayReferrals);
+    document.getElementById("statusFilter").addEventListener("change", displayReferrals);
+
+    initializeAdminReferrals();
+</script>
+</body>
+</html>

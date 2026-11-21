@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages | StudentPlug</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f8f6;
+            color: #183d2a;
+        }
+
+        .messaging-app {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            height: 100vh;
+            max-width: 1600px;
+            margin: auto;
+            background: white;
+        }
+
+        .conversation-sidebar {
+            border-right: 1px solid #e6eee8;
+            padding: 25px 18px;
+            overflow-y: auto;
+        }
+
+        .sidebar-heading {
+            margin-bottom: 25px;
+        }
+
+        .sidebar-heading-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .sidebar-heading h2 {
+            font-size: 25px;
+        }
+
+        .menu-toggle {
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 5px;
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            padding: 10px;
+            border: 1px solid #dce5df;
+            border-radius: 9px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .menu-toggle span {
+            display: block;
+            width: 100%;
+            height: 2px;
+            border-radius: 2px;
+            background: #103d28;
+        }
+
+        .navigation-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgb(10 25 17 / 45%);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .navigation-overlay.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .navigation-drawer {
+            position: fixed;
+            inset: 0 auto 0 0;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: min(320px, 86vw);
+            padding: 24px 18px;
+            overflow-y: auto;
+            background: white;
+            box-shadow: 12px 0 35px rgb(10 25 17 / 14%);
+            transform: translateX(-105%);
+            visibility: hidden;
+            transition: transform 0.22s ease, visibility 0.22s ease;
+        }
+
+        .navigation-drawer.open {
+            transform: translateX(0);
+            visibility: visible;
+        }
+
+        .navigation-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .navigation-drawer-header strong {
+            color: #103d28;
+            font-size: 18px;
+        }
+
+        .navigation-drawer-close {
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            background: white;
+            color: #103d28;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        .navigation-drawer-label {
+            margin: 0 0 -8px;
+            color: #78847c;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .navigation-drawer-links {
+            display: grid;
+            gap: 5px;
+        }
+
+        .navigation-drawer-links a,
+        .navigation-drawer-logout {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #52635a;
+            font: inherit;
+            font-size: 14px;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .navigation-drawer-links a:hover,
+        .navigation-drawer-logout:hover {
+            background: #f3f7f5;
+            color: #103d28;
+        }
+
+        .navigation-drawer-links a[aria-current="page"] {
+            background: #e9f8ee;
+            color: #159447;
+            font-weight: 700;
+        }
+
+        .navigation-drawer-marketplace {
+            display: block;
+            margin-top: auto;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #159447;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .navigation-drawer-marketplace:hover {
+            background: #103d28;
+        }
+
+        .navigation-drawer-logout {
+            justify-content: center;
+            border: 1px solid #dce5df;
+            background: white;
+        }
+
+        body.navigation-menu-open {
+            overflow: hidden;
+        }
+
+        .sidebar-heading p {
+            color: #849188;
+            font-size: 13px;
+        }
+
+        .conversation-sidebar input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #e1e9e3;
+            border-radius: 8px;
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        .conversation-item {
+            padding: 16px 12px;
+            border-bottom: 1px solid #edf1ee;
+            cursor: pointer;
+            border-radius: 7px;
+        }
+
+        .conversation-item:hover,
+        .conversation-item.active {
+            background: #edf8f0;
+        }
+
+        .conversation-item h4 {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .conversation-item p {
+            font-size: 12px;
+            color: #849188;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chat-area {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            height: 100vh;
+        }
+
+        .chat-welcome {
+            margin: auto;
+            text-align: center;
+            padding: 25px;
+        }
+
+        .welcome-icon {
+            font-size: 50px;
+            margin-bottom: 20px;
+        }
+
+        .chat-welcome h2 {
+            margin-bottom: 10px;
+        }
+
+        .chat-welcome p {
+            color: #849188;
+        }
+
+        .chat-window {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chat-header {
+            padding: 22px;
+            border-bottom: 1px solid #e8eee9;
+        }
+
+        .chat-header p {
+            font-size: 12px;
+            color: #849188;
+            margin-top: 5px;
+        }
+
+        .message-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 13px 16px;
+            border-radius: 12px;
+            background: #f0f4f1;
+            align-self: flex-start;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .message.mine {
+            background: #159447;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .message small {
+            display: block;
+            font-size: 10px;
+            margin-top: 8px;
+            opacity: .7;
+        }
+
+        .message-form {
+            padding: 18px;
+            display: flex;
+            gap: 12px;
+            border-top: 1px solid #e8eee9;
+        }
+
+        .message-form textarea {
+            flex: 1;
+            min-height: 48px;
+            max-height: 130px;
+            resize: vertical;
+            border: 1px solid #dce7de;
+            border-radius: 8px;
+            padding: 13px;
+            font: inherit;
+            outline: none;
+        }
+
+        .message-form button {
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 0 23px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .message-form button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media(max-width: 700px) {
+            .messaging-app {
+                grid-template-columns: 1fr;
+                height: 100dvh;
+            }
+
+            .conversation-sidebar {
+                height: 35vh;
+                border-right: none;
+                border-bottom: 1px solid #e6eee8;
+            }
+
+            .chat-area {
+                height: 65vh;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+        }
+
+        .messaging-app {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: none;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #f5f8f6;
+        }
+
+        .messages-topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 78px;
+            padding: 12px 22px;
+            border-bottom: 1px solid #e6eee8;
+            background: white;
+        }
+
+        .messages-title {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .messages-title h1 {
+            color: #103d28;
+            font-size: 20px;
+        }
+
+        .messages-title p {
+            margin-top: 3px;
+            color: #849188;
+            font-size: 12px;
+        }
+
+        .messages-topbar .menu-toggle {
+            display: inline-flex;
+        }
+
+        .new-chat-button,
+        .chat-welcome button {
+            min-height: 42px;
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 9px;
+            background: #159447;
+            color: white;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .new-chat-button:hover,
+        .chat-welcome button:hover {
+            background: #127c3b;
+        }
+
+        .chat-area {
+            width: 100%;
+            height: auto;
+            flex: 1;
+            min-height: 0;
+            background: #f5f8f6;
+        }
+
+        .chat-welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: min(560px, calc(100% - 32px));
+            margin: auto;
+            padding: 48px 30px;
+            border: 1px solid #e2ebe5;
+            border-radius: 18px;
+            background: white;
+            box-shadow: 0 16px 40px rgba(13, 36, 25, 0.07);
+        }
+
+        .welcome-icon {
+            display: grid;
+            place-items: center;
+            width: 64px;
+            height: 64px;
+            margin-bottom: 20px;
+            border-radius: 18px;
+            background: #e9f8ee;
+            color: #159447;
+            font-size: 28px;
+        }
+
+        .chat-welcome h2 {
+            color: #103d28;
+        }
+
+        .chat-welcome p {
+            margin: 0 0 20px;
+            color: #718076;
+            text-align: center;
+        }
+
+        .chat-window {
+            height: 100%;
+            min-height: 0;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 72px;
+            padding: 14px 24px;
+            background: white;
+        }
+
+        .chat-header h2 {
+            color: #103d28;
+            font-size: 17px;
+        }
+
+        .chat-header p {
+            color: #849188;
+        }
+
+        .delete-chat-button {
+            padding: 9px 12px;
+            border: 1px solid #f1d0d0;
+            border-radius: 8px;
+            background: #fff7f7;
+            color: #b42318;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .history-button {
+            align-self: center;
+            margin: 12px 0 0;
+            padding: 8px 12px;
+            border: 1px solid #dce5df;
+            border-radius: 8px;
+            background: white;
+            color: #286744;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .navigation-drawer {
+            gap: 14px;
+            width: min(390px, 90vw);
+            padding: 20px 16px;
+        }
+
+        .navigation-drawer-header h2 {
+            color: #103d28;
+            font-size: 18px;
+        }
+
+        .navigation-drawer-header {
+            align-items: flex-start;
+        }
+
+        .navigation-drawer-header p {
+            margin-top: 3px;
+            color: #78847c;
+            font-size: 12px;
+        }
+
+        .drawer-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 4px;
+            border-radius: 10px;
+            background: #f0f4f1;
+        }
+
+        .drawer-tab {
+            min-height: 38px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #617168;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .drawer-tab[aria-pressed="true"] {
+            background: white;
+            color: #0b5f4d;
+            box-shadow: 0 1px 4px rgba(13, 36, 25, 0.12);
+        }
+
+        .drawer-panel {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-height: 120px;
+        }
+
+        .drawer-panel[hidden] {
+            display: none !important;
+        }
+
+        .drawer-search {
+            width: 100%;
+            min-height: 42px;
+            margin: 0 0 12px;
+            padding: 10px 12px;
+            border: 1px solid #dce5df;
+            border-radius: 8px;
+            background: #f8faf8;
+            color: #183d2a;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        .conversation-list,
+        .recipient-results,
+        .message-search-results {
+            display: grid;
+            align-content: start;
+            gap: 6px;
+            overflow-y: auto;
+        }
+
+        .conversation-list,
+        .recipient-results {
+            flex: 1;
+            min-height: 0;
+        }
+
+        .message-search-results {
+            max-height: 32vh;
+        }
+
+        .drawer-empty,
+        .drawer-section-label {
+            padding: 10px 4px;
+            color: #78847c;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .drawer-section-label {
+            padding-bottom: 2px;
+            font-weight: 700;
+        }
+
+        .visually-hidden {
+            position: absolute !important;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+
+        .conversation-item {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
+            padding: 5px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+        }
+
+        .conversation-item[hidden] {
+            display: none;
+        }
+
+        .conversation-item.active {
+            border-color: #bfe2ca;
+            background: #edf8f0;
+        }
+
+        .conversation-open,
+        .recipient-open,
+        .message-search-result {
+            min-width: 0;
+            border: 0;
+            background: transparent;
+            color: #183d2a;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .conversation-open {
+            display: grid;
+            flex: 1;
+            gap: 4px;
+            padding: 8px;
+        }
+
+        .conversation-open strong,
+        .conversation-open span,
+        .message-search-result span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .conversation-open strong {
+            font-size: 13px;
+        }
+
+        .conversation-open span {
+            color: #78847c;
+            font-size: 12px;
+        }
+
+        .conversation-open time {
+            color: #87938b;
+            font-size: 10px;
+        }
+
+        .conversation-delete {
+            align-self: center;
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            border: 1px solid #ead8d8;
+            border-radius: 7px;
+            background: white;
+            color: #a63c3c;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .recipient-open,
+        .message-search-result {
+            display: grid;
+            width: 100%;
+            gap: 4px;
+            padding: 12px;
+            border: 1px solid #e2ebe5;
+            border-radius: 9px;
+            background: white;
+        }
+
+        .recipient-open:hover,
+        .message-search-result:hover,
+        .conversation-open:hover {
+            background: #f0f7f2;
+        }
+
+        .message-highlight {
+            outline: 2px solid #e0b43c;
+            outline-offset: 3px;
+        }
+
+        .recipient-open small,
+        .message-search-result small {
+            color: #78847c;
+            font-size: 11px;
+        }
+
+        .drawer-dashboard {
+            border-top: 1px solid #e2ebe5;
+            padding-top: 10px;
+        }
+
+        .drawer-dashboard summary {
+            padding: 8px 2px;
+            color: #52635a;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .navigation-drawer-marketplace,
+        .navigation-drawer-logout {
+            flex: 0 0 auto;
+        }
+
+        .drawer-dashboard .navigation-drawer-links {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        @media(max-width: 600px) {
+            .messages-topbar {
+                min-height: 68px;
+                gap: 10px;
+                padding: 10px 12px;
+            }
+
+            .messages-title h1 {
+                font-size: 17px;
+            }
+
+            .messages-title p {
+                font-size: 11px;
+            }
+
+            .new-chat-button {
+                min-height: 38px;
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+
+            .chat-header {
+                padding: 12px 14px;
+            }
+
+            .message-list {
+                padding: 16px 12px;
+            }
+
+            .message-form {
+                padding: 12px;
+            }
+
+            .message-form button {
+                padding: 0 15px;
+            }
+
+            .chat-welcome {
+                padding: 36px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="messaging-app">
+    <header class="messages-topbar">
+        <button
+            class="menu-toggle"
+            id="menuToggle"
+            type="button"
+            aria-controls="navigationDrawer"
+            aria-expanded="false"
+            aria-label="Open recent chats"
+        >
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+        </button>
+        <div class="messages-title">
+            <h1>Messages</h1>
+            <p>Private conversations with the StudentPlug community</p>
+        </div>
+        <button class="new-chat-button" id="newChatTop" type="button">
+            New chat
+        </button>
+    </header>
+
+    <main class="chat-area">
+    <div id="chatWelcome" class="chat-welcome">
+        <div class="welcome-icon" aria-hidden="true">✉</div>
+        <h2>Start a conversation</h2>
+        <p>Choose a recent chat or find a StudentPlug member to message.</p>
+        <button id="welcomeNewChat" type="button">Start a new chat</button>
+    </div>
+
+    <section id="chatWindow" class="chat-window hidden">
+        <header class="chat-header">
+            <div>
+                <h2 id="chatUserName">Conversation</h2>
+                <p id="chatUserRole">StudentPlug member</p>
+            </div>
+            <button
+                class="delete-chat-button"
+                id="deleteCurrentChat"
+                type="button"
+            >
+                Delete chat
+            </button>
+        </header>
+
+        <button class="history-button" id="loadOlderMessages" type="button" hidden>
+            Load earlier messages
+        </button>
+
+        <div id="messageList" class="message-list"></div>
+
+        <form id="messageForm" class="message-form">
+            <textarea
+                id="messageInput"
+                placeholder="Write a message..."
+                maxlength="5000"
+                required
+            ></textarea>
+
+            <button type="submit" id="sendMessage">
+                Send
+            </button>
+        </form>
+    </section>
+    </main>
+</div>
+
+<div class="navigation-overlay" id="navigationOverlay" aria-hidden="true"></div>
+<aside
+    class="navigation-drawer"
+    id="navigationDrawer"
+    aria-label="Recent chats and messaging tools"
+    aria-hidden="true"
+    inert
+>
+    <div class="navigation-drawer-header">
+        <div>
+            <h2>Chats</h2>
+            <p>Recent conversations and message search</p>
+        </div>
+        <button class="navigation-drawer-close" id="navigationClose" type="button" aria-label="Close navigation menu">&times;</button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist" aria-label="Chat options">
+        <button
+            class="drawer-tab"
+            id="recentChatsTab"
+            type="button"
+            role="tab"
+            aria-controls="recentChatsPanel"
+            aria-selected="true"
+        >Recent chats</button>
+        <button
+            class="drawer-tab"
+            id="newChatTab"
+            type="button"
+            role="tab"
+            aria-controls="newChatPanel"
+            aria-selected="false"
+        >New chat</button>
+    </div>
+
+    <section class="drawer-panel" id="recentChatsPanel" role="tabpanel" aria-labelledby="recentChatsTab">
+        <label class="visually-hidden" for="conversationSearch">Search conversations and messages</label>
+        <input
+            class="drawer-search"
+            type="search"
+            id="conversationSearch"
+            placeholder="Search chats or messages..."
+            maxlength="100"
+        >
+        <div id="conversationList" class="conversation-list">
+            Loading conversations...
+        </div>
+        <div id="messageSearchResults" class="message-search-results" aria-live="polite"></div>
+    </section>
+
+    <section class="drawer-panel" id="newChatPanel" role="tabpanel" aria-labelledby="newChatTab" hidden>
+        <label class="visually-hidden" for="recipientSearch">Search people to start a new chat</label>
+        <input
+            class="drawer-search"
+            type="search"
+            id="recipientSearch"
+            placeholder="Search people by name..."
+            maxlength="80"
+        >
+        <div id="recipientResults" class="recipient-results" aria-live="polite">
+            Search by name to find a StudentPlug member.
+        </div>
+    </section>
+
+    <details class="drawer-dashboard">
+        <summary>Dashboard navigation</summary>
+        <nav class="navigation-drawer-links" aria-label="Dashboard">
+            <a href="index.html">Overview</a>
+            <a href="jobs.html">Find Jobs</a>
+            <a href="marketplace.html">Campus Hustle</a>
+            <a href="create-service.html">Sell Your Skills</a>
+            <a href="orders.html">My Orders</a>
+            <a href="notifications.html">Notifications</a>
+            <a href="wallet.html">Wallet</a>
+            <a href="profile.html">My Profile</a>
+        </nav>
+    </details>
+
+    <a class="navigation-drawer-marketplace" href="marketplace.html">Explore Services</a>
+    <button class="navigation-drawer-logout" id="navigationLogout" type="button">Log out</button>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseConfigured =
+        SUPABASE_URL.startsWith("https://") &&
+        SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" &&
+        SUPABASE_KEY.trim().length > 0 &&
+        SUPABASE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY";
+    const supabaseClient =
+        supabaseConfigured && window.supabase
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+
+    let messageUser = null;
+    let activeConversation = null;
+    let messageChannel = null;
+    let conversationChannel = null;
+    let activeProfile = null;
+    let conversationOpenRequest = 0;
+    let oldestMessageCursor = null;
+    let hasOlderMessages = false;
+    let historyLoading = false;
+    let recipientSearchTimer = null;
+    let recipientSearchRequest = 0;
+    let messageSearchRequest = 0;
+    const conversationProfiles = new Map();
+    const conversationSummaries = new Map();
+    const HISTORY_PAGE_SIZE = 50;
+
+    const messageList = document.getElementById("messageList");
+
+    const menuToggle = document.getElementById("menuToggle");
+    const navigationDrawer = document.getElementById("navigationDrawer");
+    const navigationOverlay = document.getElementById("navigationOverlay");
+    const navigationClose = document.getElementById("navigationClose");
+
+    function setNavigationMenuOpen(isOpen, restoreFocus = false) {
+        navigationDrawer.classList.toggle("open", isOpen);
+        navigationOverlay.classList.toggle("open", isOpen);
+        navigationDrawer.setAttribute("aria-hidden", String(!isOpen));
+        navigationOverlay.setAttribute("aria-hidden", String(!isOpen));
+        navigationDrawer.inert = !isOpen;
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
+        menuToggle.setAttribute(
+            "aria-label",
+            isOpen ? "Close recent chats" : "Open recent chats"
+        );
+        document.body.classList.toggle("navigation-menu-open", isOpen);
+
+        if (isOpen) navigationClose.focus();
+        else if (restoreFocus) menuToggle.focus();
+    }
+
+    menuToggle.addEventListener("click", () => {
+        setNavigationMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
+    });
+    navigationClose.addEventListener("click", () => setNavigationMenuOpen(false, true));
+    navigationOverlay.addEventListener("click", () => setNavigationMenuOpen(false, true));
+    navigationDrawer.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => setNavigationMenuOpen(false));
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+            setNavigationMenuOpen(false, true);
+        }
+    });
+
+    const recentChatsTab = document.getElementById("recentChatsTab");
+    const newChatTab = document.getElementById("newChatTab");
+    const recentChatsPanel = document.getElementById("recentChatsPanel");
+    const newChatPanel = document.getElementById("newChatPanel");
+
+    function setChatDrawerTab(tab) {
+        const showNewChat = tab === "new";
+        recentChatsTab.setAttribute("aria-selected", String(!showNewChat));
+        newChatTab.setAttribute("aria-selected", String(showNewChat));
+        recentChatsTab.setAttribute("aria-pressed", String(!showNewChat));
+        newChatTab.setAttribute("aria-pressed", String(showNewChat));
+        recentChatsPanel.hidden = showNewChat;
+        newChatPanel.hidden = !showNewChat;
+        if (showNewChat) {
+            document.getElementById("recipientSearch").focus();
+        } else {
+            document.getElementById("conversationSearch").focus();
+        }
+    }
+
+    recentChatsTab.addEventListener("click", () => setChatDrawerTab("recent"));
+    newChatTab.addEventListener("click", () => setChatDrawerTab("new"));
+
+    function openNewChatPanel() {
+        setNavigationMenuOpen(true);
+        setChatDrawerTab("new");
+    }
+
+    document.getElementById("newChatTop")
+        .addEventListener("click", openNewChatPanel);
+    document.getElementById("welcomeNewChat")
+        .addEventListener("click", openNewChatPanel);
+
+    document.getElementById("navigationLogout").addEventListener("click", async () => {
+        if (!supabaseClient) {
+            alert("Supabase is not configured. Unable to log out.");
+            return;
+        }
+
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+            console.error("Unable to log out:", error);
+            alert(error.message || "Unable to log out. Try again.");
+            return;
+        }
+
+        window.location.href = "../login.html";
+    });
+
+    async function initializeMessaging() {
+        const container = document.getElementById("conversationList");
+
+        if (!supabaseClient) {
+            container.textContent = "Messages are unavailable because Supabase is not configured.";
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error) {
+            container.textContent = `Unable to check your session: ${error.message}`;
+            return;
+        }
+
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        messageUser = data.session.user;
+
+        await loadConversations();
+
+        const targetUser = new URLSearchParams(location.search).get("user");
+
+        if (targetUser) {
+            openNewChatPanel();
+            await openConversationWith(targetUser);
+        }
+    }
+
+
+    // ==========================================
+    // LOAD CONVERSATIONS
+    // ==========================================
+
+    async function loadConversations() {
+        const container = document.getElementById("conversationList");
+        container.replaceChildren();
+
+        const { data: hiddenRows, error: hiddenError } = await supabaseClient
+            .rpc("get_hidden_studentplug_conversations");
+
+        if (hiddenError) {
+            container.textContent =
+                `Unable to load hidden chat preferences: ${hiddenError.message}`;
+            return;
+        }
+
+        const hiddenConversationIds = new Set(
+            (hiddenRows || []).map(row => row.conversation_id)
+        );
+
+        const { data: memberships, error } = await supabaseClient
+            .from("conversation_participants")
+            .select("conversation_id, last_read_at")
+            .eq("user_id", messageUser.id);
+
+        if (error) {
+            container.textContent = error.message;
+            return;
+        }
+
+        conversationProfiles.clear();
+        conversationSummaries.clear();
+        const conversations = [];
+
+        for (const membership of memberships || []) {
+            if (hiddenConversationIds.has(membership.conversation_id)) continue;
+
+            const { data: participants, error: participantError } = await supabaseClient
+                .from("conversation_participants")
+                .select("user_id")
+                .eq("conversation_id", membership.conversation_id);
+
+            if (participantError) {
+                container.textContent = participantError.message;
+                return;
+            }
+
+            const other = participants?.find(
+                participant => participant.user_id !== messageUser.id
+            );
+
+            if (!other) continue;
+
+            const { data: profiles, error: profileError } = await supabaseClient.rpc(
+                "get_studentplug_conversation_profile",
+                { p_user_id: other.user_id }
+            );
+
+            if (profileError) {
+                container.textContent = profileError.message;
+                return;
+            }
+
+            const profile = profiles?.[0];
+
+            if (!profile) continue;
+
+            const { data: latestMessages, error: latestMessageError } = await supabaseClient
+                .from("messages")
+                .select("message, created_at")
+                .eq("conversation_id", membership.conversation_id)
+                .order("created_at", { ascending: false })
+                .limit(1);
+
+            if (latestMessageError) {
+                container.textContent = latestMessageError.message;
+                return;
+            }
+
+            const latestMessage = latestMessages?.[0] || null;
+            const conversation = {
+                id: membership.conversation_id,
+                profile,
+                preview: latestMessage?.message || "Start a conversation",
+                lastMessageAt: latestMessage?.created_at || null
+            };
+
+            conversations.push(conversation);
+            conversationProfiles.set(conversation.id, profile);
+            conversationSummaries.set(conversation.id, conversation);
+        }
+
+        conversations.sort((first, second) =>
+            new Date(second.lastMessageAt || 0) - new Date(first.lastMessageAt || 0)
+        );
+
+        if (!conversations.length) {
+            const empty = document.createElement("p");
+            empty.className = "drawer-empty";
+            empty.textContent = "No recent chats yet. Start a new conversation.";
+            container.appendChild(empty);
+            return;
+        }
+
+        conversations.forEach(conversation => {
+            const item = document.createElement("article");
+            item.className = "conversation-item";
+            item.dataset.conversationId = conversation.id;
+            if (conversation.id === activeConversation) item.classList.add("active");
+
+            const openButton = document.createElement("button");
+            openButton.type = "button";
+            openButton.className = "conversation-open";
+            openButton.setAttribute(
+                "aria-label",
+                `Open conversation with ${conversation.profile.full_name || "StudentPlug member"}`
+            );
+
+            const name = document.createElement("strong");
+            name.textContent =
+                conversation.profile.full_name || "StudentPlug member";
+
+            const preview = document.createElement("span");
+            preview.textContent = conversation.preview;
+
+            const time = document.createElement("time");
+            if (conversation.lastMessageAt) {
+                const date = new Date(conversation.lastMessageAt);
+                time.dateTime = date.toISOString();
+                time.textContent = date.toLocaleDateString([], {
+                    month: "short",
+                    day: "numeric"
+                });
+            }
+
+            openButton.append(name, preview, time);
+            openButton.addEventListener("click", async () => {
+                await openConversation(conversation.id, conversation.profile);
+                setNavigationMenuOpen(false);
+            });
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "conversation-delete";
+            deleteButton.textContent = "×";
+            deleteButton.setAttribute(
+                "aria-label",
+                `Hide chat with ${conversation.profile.full_name || "StudentPlug member"}`
+            );
+            deleteButton.addEventListener("click", event => {
+                event.stopPropagation();
+                hideConversation(conversation.id, conversation.profile);
+            });
+
+            item.append(openButton, deleteButton);
+            container.appendChild(item);
+        });
+    }
+
+
+    // ==========================================
+    // CREATE OR OPEN CONVERSATION
+    // ==========================================
+
+    async function openConversationWith(otherUserId) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(otherUserId)) {
+            document.getElementById("recipientResults").textContent =
+                "This member could not be opened.";
+            return;
+        }
+
+        const { data: conversationId, error } = await supabaseClient.rpc(
+            "create_studentplug_conversation",
+            {
+                p_other_user: otherUserId
+            }
+        );
+
+        if (error) {
+            document.getElementById("recipientResults").textContent =
+                `Unable to start a chat: ${error.message}`;
+            return;
+        }
+
+        const { error: visibilityError } = await supabaseClient.rpc(
+            "set_studentplug_conversation_hidden",
+            {
+                p_conversation_id: conversationId,
+                p_hidden: false
+            }
+        );
+
+        if (visibilityError) {
+            document.getElementById("recipientResults").textContent =
+                `Unable to open this chat: ${visibilityError.message}`;
+            return;
+        }
+
+        const { data: profiles, error: profileError } = await supabaseClient.rpc(
+            "get_studentplug_conversation_profile",
+            { p_user_id: otherUserId }
+        );
+
+        if (profileError) {
+            document.getElementById("recipientResults").textContent =
+                `Unable to load this member: ${profileError.message}`;
+            return;
+        }
+
+        const profile = profiles?.[0];
+        if (!profile) {
+            document.getElementById("recipientResults").textContent =
+                "This profile is not available for messaging.";
+            return;
+        }
+
+        await loadConversations();
+
+        await openConversation(conversationId, profile);
+        setNavigationMenuOpen(false);
+    }
+
+
+    // ==========================================
+    // OPEN CONVERSATION
+    // ==========================================
+
+    async function openConversation(conversationId, profile, focusMessageId = null) {
+        const requestId = ++conversationOpenRequest;
+        activeConversation = conversationId;
+        activeProfile = profile;
+
+        document.getElementById("chatWelcome").classList.add("hidden");
+
+        document.getElementById("chatWindow").classList.remove("hidden");
+
+        document.getElementById("chatUserName").textContent =
+            profile.full_name || "StudentPlug member";
+
+        document.getElementById("chatUserRole").textContent =
+            profile.role || "Member";
+
+        document.querySelectorAll(".conversation-item").forEach(item => {
+            item.classList.toggle(
+                "active",
+                item.dataset.conversationId === conversationId
+            );
+        });
+
+        if (messageChannel) {
+            await supabaseClient.removeChannel(messageChannel);
+            if (requestId !== conversationOpenRequest) return;
+            messageChannel = null;
+        }
+
+        await loadMessages();
+        if (requestId !== conversationOpenRequest) return;
+
+        await markConversationRead(conversationId);
+        if (requestId !== conversationOpenRequest) return;
+
+        messageChannel = supabaseClient
+            .channel(`conversation-${conversationId}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "INSERT",
+                    schema: "public",
+                    table: "messages",
+                    filter: `conversation_id=eq.${conversationId}`
+                },
+                async payload => {
+                    if (
+                        activeConversation !== conversationId ||
+                        payload.new.sender_id === messageUser.id
+                    ) return;
+
+                    await renderMessage(payload.new);
+
+                    await markConversationRead(conversationId);
+                }
+            )
+            .subscribe();
+
+        setNavigationMenuOpen(false);
+
+        if (focusMessageId) {
+            while (
+                !document.getElementById(`message-${focusMessageId}`) &&
+                hasOlderMessages &&
+                requestId === conversationOpenRequest
+            ) {
+                if (!await loadOlderMessages()) break;
+            }
+
+            if (requestId !== conversationOpenRequest) return;
+            const target = document.getElementById(`message-${focusMessageId}`);
+            if (target) {
+                target.scrollIntoView({ block: "center", behavior: "smooth" });
+                target.classList.add("message-highlight");
+            }
+        }
+    }
+
+
+    // ==========================================
+    // LOAD MESSAGES
+    // ==========================================
+
+    async function loadMessages() {
+        messageList.replaceChildren();
+        const historyButton = document.getElementById("loadOlderMessages");
+        historyButton.disabled = true;
+        historyButton.hidden = true;
+        oldestMessageCursor = null;
+        hasOlderMessages = false;
+        const conversationId = activeConversation;
+
+        const { data, error } = await supabaseClient
+            .from("messages")
+            .select("id, conversation_id, sender_id, message, created_at")
+            .eq("conversation_id", conversationId)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(HISTORY_PAGE_SIZE);
+
+        if (conversationId !== activeConversation) return;
+
+        if (error) {
+            messageList.textContent = error.message;
+            historyButton.disabled = false;
+            return;
+        }
+
+        const chronologicalMessages = [...(data || [])].reverse();
+        oldestMessageCursor = chronologicalMessages[0] || null;
+        hasOlderMessages = (data || []).length === HISTORY_PAGE_SIZE;
+        historyButton.hidden = !hasOlderMessages;
+        historyButton.disabled = false;
+
+        for (const message of chronologicalMessages) {
+            if (conversationId !== activeConversation) return;
+            await renderMessage(message);
+        }
+
+        if (conversationId === activeConversation) {
+            messageList.scrollTop = messageList.scrollHeight;
+        }
+    }
+
+    async function loadOlderMessages() {
+        if (!activeConversation || !oldestMessageCursor || !hasOlderMessages || historyLoading) {
+            return false;
+        }
+
+        historyLoading = true;
+        const conversationId = activeConversation;
+        const historyButton = document.getElementById("loadOlderMessages");
+        const originalLabel = historyButton.textContent;
+        historyButton.disabled = true;
+        historyButton.textContent = "Loading history...";
+
+        const cursor = oldestMessageCursor;
+        const { data, error } = await supabaseClient
+            .from("messages")
+            .select("id, conversation_id, sender_id, message, created_at")
+            .eq("conversation_id", conversationId)
+            .or(
+                `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`
+            )
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(HISTORY_PAGE_SIZE);
+
+        if (conversationId !== activeConversation) {
+            historyLoading = false;
+            return false;
+        }
+
+        if (error) {
+            historyButton.textContent = originalLabel;
+            historyButton.disabled = false;
+            historyLoading = false;
+            alert(`Unable to load earlier messages: ${error.message}`);
+            return false;
+        }
+
+        const olderMessages = [...(data || [])].reverse();
+        if (olderMessages.length) {
+            const oldHeight = messageList.scrollHeight;
+            const fragment = document.createDocumentFragment();
+
+            olderMessages.forEach(message => {
+                if (!document.getElementById(`message-${message.id}`)) {
+                    fragment.appendChild(createMessageElement(message));
+                }
+            });
+
+            messageList.prepend(fragment);
+            messageList.scrollTop += messageList.scrollHeight - oldHeight;
+            oldestMessageCursor = olderMessages[0];
+        }
+
+        hasOlderMessages = (data || []).length === HISTORY_PAGE_SIZE;
+        historyButton.hidden = !hasOlderMessages;
+        historyButton.textContent = originalLabel;
+        historyButton.disabled = false;
+        historyLoading = false;
+        return true;
+    }
+
+
+    // ==========================================
+    // DISPLAY MESSAGE
+    // ==========================================
+
+    function createMessageElement(message) {
+        const element = document.createElement("div");
+        element.id = `message-${message.id}`;
+        element.className = message.sender_id === messageUser.id
+            ? "message mine"
+            : "message";
+        const content = document.createElement("div");
+        content.textContent = message.message;
+        const time = document.createElement("small");
+        time.textContent = new Date(
+            message.created_at
+        ).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        element.append(content, time);
+        return element;
+    }
+
+    async function renderMessage(message) {
+        if (document.getElementById(`message-${message.id}`)) return;
+
+        messageList.appendChild(createMessageElement(message));
+        messageList.scrollTop = messageList.scrollHeight;
+    }
+
+
+    // ==========================================
+    // SEND MESSAGE
+    // ==========================================
+
+    document.getElementById("messageForm")
+        .addEventListener("submit", async event => {
+            event.preventDefault();
+
+            if (!activeConversation) return;
+
+            const input = document.getElementById("messageInput");
+
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            const button = document.getElementById("sendMessage");
+            button.disabled = true;
+
+            const conversationId = activeConversation;
+            const { data: sentMessage, error } = await supabaseClient
+                .from("messages")
+                .insert({
+                    conversation_id: conversationId,
+                    sender_id: messageUser.id,
+                    message
+                })
+                .select("id, conversation_id, sender_id, message, created_at")
+                .single();
+
+            button.disabled = false;
+
+            if (error) {
+                alert(error.message);
+                return;
+            }
+
+            input.value = "";
+
+            if (activeConversation === conversationId) {
+                await renderMessage(sentMessage);
+            }
+
+            await loadConversations();
+        });
+
+    async function hideConversation(conversationId, profile) {
+        const name = profile?.full_name || "this member";
+        const confirmed = confirm(
+            `Hide your chat with ${name} from your recent chats? The other participant will keep their conversation history.`
+        );
+
+        if (!confirmed) return;
+
+        const { error } = await supabaseClient.rpc(
+            "set_studentplug_conversation_hidden",
+            {
+                p_conversation_id: conversationId,
+                p_hidden: true
+            }
+        );
+
+        if (error) {
+            alert(`Unable to hide this chat: ${error.message}`);
+            return;
+        }
+
+        if (activeConversation === conversationId) {
+            conversationOpenRequest++;
+            if (messageChannel) {
+                await supabaseClient.removeChannel(messageChannel);
+                messageChannel = null;
+            }
+
+            activeConversation = null;
+            activeProfile = null;
+            messageList.replaceChildren();
+            oldestMessageCursor = null;
+            hasOlderMessages = false;
+            document.getElementById("loadOlderMessages").hidden = true;
+            document.getElementById("chatWindow").classList.add("hidden");
+            document.getElementById("chatWelcome").classList.remove("hidden");
+        }
+
+        await loadConversations();
+    }
+
+    document.getElementById("deleteCurrentChat")
+        .addEventListener("click", () => {
+            if (activeConversation) {
+                hideConversation(activeConversation, activeProfile);
+            }
+        });
+
+    document.getElementById("loadOlderMessages")
+        .addEventListener("click", loadOlderMessages);
+
+
+    // ==========================================
+    // MARK CONVERSATION AS READ
+    // ==========================================
+
+    async function markConversationRead(conversationId = activeConversation) {
+        if (!conversationId) return;
+
+        const { error } = await supabaseClient
+            .from("conversation_participants")
+            .update({
+                last_read_at: new Date().toISOString()
+            })
+            .eq("conversation_id", conversationId)
+            .eq("user_id", messageUser.id);
+
+        if (error) {
+            console.error("Read status error:", error);
+        }
+    }
+
+
+    // ==========================================
+    // SEARCH CHAT HISTORY AND RECIPIENTS
+    // ==========================================
+
+    async function searchMessageHistory(query) {
+        const results = document.getElementById("messageSearchResults");
+        results.replaceChildren();
+        const requestId = ++messageSearchRequest;
+
+        if (query.length < 2) return;
+
+        const conversationIds = Array.from(conversationProfiles.keys());
+
+        if (!conversationIds.length) return;
+
+        const loading = document.createElement("p");
+        loading.className = "drawer-empty";
+        loading.textContent = "Searching message history...";
+        results.appendChild(loading);
+
+        const escapedQuery = query.replace(/[\\%_]/g, "\\$&");
+        const { data, error } = await supabaseClient
+            .from("messages")
+            .select("id, conversation_id, sender_id, message, created_at")
+            .in("conversation_id", conversationIds)
+            .ilike("message", `%${escapedQuery}%`)
+            .order("created_at", { ascending: false })
+            .limit(25);
+
+        if (requestId !== messageSearchRequest) return;
+        results.replaceChildren();
+
+        if (error) {
+            results.textContent = `Unable to search messages: ${error.message}`;
+            return;
+        }
+
+        if (!data?.length) {
+            const empty = document.createElement("p");
+            empty.className = "drawer-empty";
+            empty.textContent = "No matching messages found.";
+            results.appendChild(empty);
+            return;
+        }
+
+        const heading = document.createElement("p");
+        heading.className = "drawer-section-label";
+        heading.textContent = "Matching messages";
+        results.appendChild(heading);
+
+        data.forEach(message => {
+            const profile = conversationProfiles.get(message.conversation_id);
+            if (!profile) return;
+
+            const result = document.createElement("button");
+            result.type = "button";
+            result.className = "message-search-result";
+
+            const summary = document.createElement("span");
+            summary.textContent =
+                `${profile.full_name || "StudentPlug member"}: ${message.message}`;
+
+            const time = document.createElement("small");
+            time.textContent = new Date(message.created_at).toLocaleString();
+
+            result.append(summary, time);
+            result.addEventListener("click", async () => {
+                await openConversation(
+                    message.conversation_id,
+                    profile,
+                    message.id
+                );
+            });
+            results.appendChild(result);
+        });
+    }
+
+    document.getElementById("conversationSearch")
+        .addEventListener("input", event => {
+            const query = event.target.value.trim().toLowerCase();
+
+            document.querySelectorAll(".conversation-item")
+                .forEach(item => {
+                    item.hidden = !item.textContent.toLowerCase().includes(query);
+                });
+
+            searchMessageHistory(event.target.value.trim());
+        });
+
+    async function searchRecipients(query) {
+        const results = document.getElementById("recipientResults");
+        results.replaceChildren();
+        const requestId = ++recipientSearchRequest;
+
+        if (query.length < 2) {
+            results.textContent = "Enter at least two characters to search.";
+            return;
+        }
+
+        const loading = document.createElement("p");
+        loading.className = "drawer-empty";
+        loading.textContent = "Searching StudentPlug members...";
+        results.appendChild(loading);
+
+        const { data, error } = await supabaseClient.rpc(
+            "search_studentplug_message_recipients",
+            { p_query: query }
+        );
+
+        if (requestId !== recipientSearchRequest) return;
+        results.replaceChildren();
+
+        if (error) {
+            results.textContent = `Unable to search members: ${error.message}`;
+            return;
+        }
+
+        if (!data?.length) {
+            results.textContent = "No matching members found.";
+            return;
+        }
+
+        data.forEach(profile => {
+            const result = document.createElement("button");
+            result.type = "button";
+            result.className = "recipient-open";
+
+            const name = document.createElement("strong");
+            name.textContent = profile.full_name || "StudentPlug member";
+
+            const role = document.createElement("small");
+            role.textContent = profile.role || "Member";
+
+            result.append(name, role);
+            result.addEventListener("click", () => {
+                openConversationWith(profile.id);
+            });
+            results.appendChild(result);
+        });
+    }
+
+    document.getElementById("recipientSearch")
+        .addEventListener("input", event => {
+            clearTimeout(recipientSearchTimer);
+            const query = event.target.value.trim();
+            recipientSearchTimer = setTimeout(() => {
+                searchRecipients(query);
+            }, 250);
+        });
+
+
+    // ==========================================
+    // REALTIME CONVERSATION LIST
+    // ==========================================
+
+    async function initializeConversationRealtime() {
+        conversationChannel = supabaseClient
+            .channel(`user-conversations-${messageUser.id}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "messages"
+                },
+                () => loadConversations()
+            )
+            .on(
+                "postgres_changes",
+                {
+                    event: "INSERT",
+                    schema: "public",
+                    table: "conversation_participants",
+                    filter: `user_id=eq.${messageUser.id}`
+                },
+                () => loadConversations()
+            )
+            .subscribe((status, subscriptionError) => {
+                if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                    const detail = subscriptionError?.message || status;
+                    document.getElementById("conversationList").textContent =
+                        `Live conversation updates are unavailable: ${detail}`;
+                }
+            });
+    }
+
+
+    initializeMessaging().then(() => {
+        if (messageUser) {
+            initializeConversationRealtime();
+        }
+    }).catch(error => {
+        console.error("Unable to initialize messages:", error);
+        document.getElementById("conversationList").textContent =
+            `Unable to load messages: ${error.message}`;
+    });
+
+
+    window.addEventListener("beforeunload", () => {
+        if (messageChannel) {
+            supabaseClient.removeChannel(messageChannel);
+        }
+
+        if (conversationChannel) {
+            supabaseClient.removeChannel(conversationChannel);
+        }
+    });
+</script>
+</body>
+</html>

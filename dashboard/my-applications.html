@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Applications | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f5f8f6; color: #173b28; font-family: Arial, sans-serif; }
+        .container { max-width: 1100px; margin: 35px auto; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 25px; }
+        .header h1 { color: #103d28; margin-bottom: 7px; }
+        .header p { color: #78847c; }
+        .header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .filters { display: flex; gap: 10px; margin-bottom: 18px; }
+        .filters select { min-width: 180px; padding: 11px; border: 1px solid #dfe7e1; border-radius: 7px; background: white; }
+        .application-list { display: grid; gap: 14px; }
+        .application-card { padding: 20px; border: 1px solid #e5ece7; border-radius: 12px; background: white; }
+        .application-card h2 { color: #103d28; font-size: 17px; margin-bottom: 7px; }
+        .company { color: #159447; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
+        .meta { display: flex; flex-wrap: wrap; gap: 10px; color: #78847c; font-size: 12px; }
+        .status { display: inline-block; margin-top: 13px; padding: 7px 11px; border-radius: 20px; background: #edf7ef; color: #159447; font-size: 11px; font-weight: bold; text-transform: capitalize; }
+        .status.pending { background: #fff4d9; color: #9b7010; }
+        .status.accepted { background: #dff5e6; color: #159447; }
+        .status.rejected { background: #ffe6e6; color: #b92e2e; }
+        .status.reviewing { background: #dceeff; color: #1768a5; }
+        .actions { display: flex; gap: 9px; margin-top: 15px; }
+        .actions a { padding: 10px 13px; border-radius: 7px; background: #159447; color: white; text-decoration: none; font-size: 12px; font-weight: bold; }
+        .empty, .loading { padding: 45px 20px; border: 1px dashed #ccd9d0; border-radius: 12px; background: white; color: #78847c; text-align: center; }
+        @media (max-width: 600px) {
+            .container { margin: 15px auto; padding: 12px; }
+            .header { align-items: flex-start; flex-direction: column; }
+            .filters select { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<main class="container">
+    <header class="header">
+        <div><h1>My Applications</h1><p>Track jobs you have applied for.</p></div>
+        <a href="jobs.html">← Find Jobs</a>
+    </header>
+    <div class="filters">
+        <select id="statusFilter" aria-label="Filter applications">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="reviewing">Reviewing</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+        </select>
+    </div>
+    <section id="applicationList" class="application-list">
+        <div class="loading">Loading applications...</div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let applications = [];
+
+    function formatStatus(status) {
+        return String(status || "pending").replaceAll("_", " ");
+    }
+
+    async function initializeApplications() {
+        if (!supabaseClient) {
+            document.getElementById("applicationList").innerHTML =
+                '<div class="empty">Unable to connect to Supabase.</div>';
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error || !data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        const { data: applicationsData, error: applicationsError } =
+            await supabaseClient
+                .from("applications")
+                .select(`
+                    id,
+                    job_id,
+                    cover_letter,
+                    status,
+                    created_at,
+                    jobs (
+                        id,
+                        title,
+                        company_name,
+                        location,
+                        status
+                    )
+                `)
+                .eq("student_id", data.session.user.id)
+                .order("created_at", { ascending: false });
+
+        if (applicationsError) {
+            document.getElementById("applicationList").innerHTML =
+                `<div class="empty">Unable to load applications: ${applicationsError.message}</div>`;
+            return;
+        }
+
+        applications = applicationsData || [];
+        renderApplications();
+    }
+
+    function renderApplications() {
+        const filter = document.getElementById("statusFilter").value;
+        const filtered = filter
+            ? applications.filter(item => item.status === filter)
+            : applications;
+        const list = document.getElementById("applicationList");
+        list.replaceChildren();
+
+        if (!filtered.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = applications.length
+                ? "No applications match this filter."
+                : "You have not applied for any jobs yet.";
+            list.appendChild(empty);
+            return;
+        }
+
+        filtered.forEach(application => {
+            const job = application.jobs || {};
+            const card = document.createElement("article");
+            card.className = "application-card";
+
+            const title = document.createElement("h2");
+            title.textContent = job.title || "Job opportunity";
+
+            const company = document.createElement("div");
+            company.className = "company";
+            company.textContent = job.company_name || "StudentPlug Employer";
+
+            const meta = document.createElement("div");
+            meta.className = "meta";
+            const date = new Date(application.created_at).toLocaleDateString();
+            meta.append(
+                document.createTextNode(`Applied ${date}`),
+                document.createTextNode(job.location || "Location not specified")
+            );
+
+            const status = document.createElement("span");
+            const normalizedStatus = formatStatus(application.status);
+            status.className = `status ${normalizedStatus.replaceAll(" ", "-")}`;
+            status.textContent = normalizedStatus;
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            if (job.id) {
+                const viewJob = document.createElement("a");
+                viewJob.href = `jobs.html?job=${encodeURIComponent(job.id)}`;
+                viewJob.textContent = "View Job";
+                actions.appendChild(viewJob);
+            }
+
+            card.append(title, company, meta, status);
+            if (actions.children.length) card.appendChild(actions);
+            list.appendChild(card);
+        });
+    }
+
+    document.getElementById("statusFilter")
+        .addEventListener("change", renderApplications);
+
+    initializeApplications();
+</script>
+</body>
+</html>

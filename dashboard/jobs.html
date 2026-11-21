@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Jobs | StudentPlug</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+/* ===== StudentPlug Jobs & Dashboard Theme (Matches Landing Page) ===== */
+:root {
+    --primary: #0b5f4d;
+    --primary-deep: #073d32;
+    --primary-light: #eaf3f0;
+    --primary-subtle: rgba(11, 95, 77, 0.08);
+    --ink: #0b1a17;
+    --paper: #f3f7f5;
+    --white: #ffffff;
+    --gold: #f2b632;
+    --gold-hover: #f7c85c;
+    --accent: #e8613c;
+    --line: #d3e2dc;
+    --muted: #4f635d;
+
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
+
+    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-lg: 20px;
+    --radius-full: 999px;
+    --shadow-sm: 0 1px 3px rgba(11, 26, 23, 0.05);
+    --shadow: 0 10px 30px rgba(11, 26, 23, 0.06);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+/* ===== DASHBOARD LAYOUT ===== */
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+    background: var(--paper);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: 260px;
+    background: var(--white);
+    border-right: 1px solid var(--line);
+    padding: 26px 16px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 1000;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    margin-bottom: 32px;
+}
+
+.sidebar-logo {
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.sidebar-logo span {
+    color: var(--primary);
+}
+
+.sidebar-logo::after {
+    content: ".";
+    color: var(--accent);
+}
+
+.sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sidebar-close:hover {
+    background: var(--white);
+    color: var(--ink);
+    border-color: var(--muted);
+}
+
+.sidebar-label {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 0 12px;
+    margin: 22px 0 10px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 11px 12px;
+    color: var(--muted);
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    position: relative;
+}
+
+.nav-link i {
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+    color: var(--muted);
+    transition: color 0.15s ease;
+}
+
+.nav-link:hover {
+    background: var(--paper);
+    color: var(--primary);
+}
+
+.nav-link:hover i {
+    color: var(--primary);
+}
+
+.nav-link.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.nav-link.active i {
+    color: var(--primary);
+}
+
+.nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 0 4px 4px 0;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 24px;
+}
+
+.logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--white);
+    color: var(--accent);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.logout-btn:hover {
+    background: rgba(232, 97, 60, 0.08);
+    border-color: var(--accent);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 30px clamp(20px, 4vw, 44px);
+    background: var(--paper);
+}
+
+/* TOPBAR */
+.jobs-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    gap: 16px;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.jobs-topbar h2 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.jobs-topbar p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+}
+
+/* ===== HAMBURGER BUTTON ===== */
+.menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.menu-toggle:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.menu-toggle:active {
+    transform: translateY(0);
+}
+
+.jobs-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.user-avatar {
+    width: 42px;
+    height: 42px;
+    background: var(--primary);
+    color: var(--gold);
+    font-family: var(--font-display);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    box-shadow: 0 2px 8px rgba(11, 95, 77, 0.25);
+    overflow: hidden;
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ===== JOERO HERO ===== */
+.jobs-hero {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
+    color: var(--white);
+    padding: 36px 40px;
+    border-radius: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(7, 61, 50, 0.16);
+    position: relative;
+    overflow: hidden;
+}
+
+.jobs-hero::after {
+    content: "";
+    position: absolute;
+    right: -20px;
+    top: -30px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 182, 50, 0.2) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.hero-tag {
+    display: inline-block;
+    background: rgba(242, 182, 50, 0.2);
+    color: var(--gold);
+    border: 1px solid rgba(242, 182, 50, 0.4);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.jobs-hero h1 {
+    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 8px;
+}
+
+.jobs-hero p {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.98rem;
+    max-width: 48ch;
+}
+
+.hero-icon {
+    font-size: 56px;
+    color: rgba(242, 182, 50, 0.35);
+    display: grid;
+    place-items: center;
+}
+
+/* ===== SEARCH & FILTERS ===== */
+.jobs-search-section {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow-sm);
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 18px;
+    gap: 12px;
+    margin-bottom: 16px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.search-box:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(11, 95, 77, 0.12);
+    background: var(--white);
+}
+
+.search-box i {
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.search-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-family: inherit;
+    font-size: 14.5px;
+    color: var(--ink);
+}
+
+.search-box input::placeholder {
+    color: #8fa19b;
+}
+
+.filter-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.filter-row select {
+    padding: 10px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+
+.filter-row select:focus {
+    border-color: var(--primary);
+    background: var(--white);
+}
+
+#clearFilters {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+#clearFilters:hover {
+    background: var(--white);
+    color: var(--ink);
+    border-color: var(--muted);
+}
+
+/* ===== JOBS LIST ===== */
+.jobs-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.jobs-heading h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.jobs-heading p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+}
+
+.jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+}
+
+.job-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.2s ease;
+}
+
+.job-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 28px rgba(11, 26, 23, 0.08);
+    border-color: var(--primary);
+}
+
+.job-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.company-logo {
+    width: 44px;
+    height: 44px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+}
+
+.job-status {
+    background: var(--primary-light);
+    color: var(--primary);
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+
+.job-card h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+}
+
+.job-company {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 14px;
+}
+
+.job-description {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin-bottom: 18px;
+    flex-grow: 1;
+}
+
+.job-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.job-tag {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 6px;
+    color: var(--muted);
+}
+
+.job-card-bottom {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.job-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.save-job-btn {
+    border: 1px solid #cfe0d5;
+    border-radius: 6px;
+    background: white;
+    color: var(--primary);
+    padding: 9px 11px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.save-job-btn.saved {
+    background: #edf8f0;
+    border-color: var(--primary);
+}
+
+#saveJobDetailsBtn {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 13px 20px;
+}
+
+.job-salary {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 14px;
+}
+
+.view-job-btn {
+    border: none;
+    background: var(--primary);
+    color: var(--white);
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+
+.view-job-btn:hover {
+    background: var(--primary-deep);
+    transform: translateY(-1px);
+}
+
+.report-content-btn {
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--muted);
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.report-content-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.empty-state,
+.loading-state {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 55px 20px;
+    text-align: center;
+    color: var(--muted);
+    grid-column: 1 / -1;
+}
+
+.empty-state i,
+.loading-state i {
+    font-size: 38px;
+    color: var(--primary);
+    margin-bottom: 14px;
+}
+
+.empty-state h3 {
+    color: var(--ink);
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+/* ===== MODALS ===== */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 26, 23, 0.6);
+    backdrop-filter: blur(2px);
+    z-index: 1050;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-overlay.show {
+    display: flex;
+}
+
+.job-modal,
+.application-modal {
+    background: var(--white);
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 34px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 60px rgba(11, 26, 23, 0.2);
+    position: relative;
+}
+
+.application-modal {
+    max-width: 520px;
+}
+
+.modal-close {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--muted);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.15s ease;
+}
+
+.modal-close:hover {
+    background: var(--white);
+    color: var(--ink);
+}
+
+.job-modal h2,
+.application-modal h2 {
+    margin: 16px 0 8px;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.job-modal p,
+.application-modal p {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.job-detail-section {
+    margin-top: 22px;
+}
+
+.job-detail-section h3 {
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.detail-apply-btn,
+#applySubmitBtn {
+    width: 100%;
+    padding: 13px 20px;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 14.5px;
+    margin-top: 26px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.detail-apply-btn:hover,
+#applySubmitBtn:hover {
+    background: var(--primary-deep);
+    transform: translateY(-2px);
+}
+
+.application-modal label {
+    display: block;
+    margin: 18px 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.application-modal textarea,
+.application-modal input {
+    width: 100%;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+    background: var(--paper);
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.application-modal textarea:focus,
+.application-modal input:focus {
+    border-color: var(--primary);
+    background: var(--white);
+}
+
+/* SIDEBAR OVERLAY */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 26, 23, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 998;
+}
+
+.sidebar-overlay.show {
+    display: block;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+    .sidebar {
+        position: fixed;
+        left: -290px;
+        top: 0;
+        bottom: 0;
+        width: 270px;
+        height: 100vh;
+        overflow-y: auto;
+        z-index: 999;
+        transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 4px 0 24px rgba(11, 26, 23, 0.15);
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .sidebar-close {
+        display: inline-flex;
+    }
+
+    .jobs-hero {
+        padding: 26px;
+    }
+
+    .hero-icon {
+        display: none;
+    }
+}
+
+@media (max-width: 580px) {
+    .jobs-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-row select {
+        width: 100%;
+    }
+
+    #clearFilters {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .jobs-user span {
+        display: none;
+    }
+}
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="../index.html" class="sidebar-logo">Student<span>Plug</span></a>
+            <button class="sidebar-close" id="sidebarClose" aria-label="Close navigation menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-label">MENU</div>
+        <nav class="sidebar-nav">
+            <a href="index.html" class="nav-link"><i class="fa-solid fa-house"></i> <span>Overview</span></a>
+            <a href="jobs.html" class="nav-link active"><i class="fa-solid fa-briefcase"></i> <span>Find Jobs</span></a>
+            <a href="marketplace.html" class="nav-link"><i class="fa-solid fa-store"></i> <span>Campus Hustle</span></a>
+            <a href="create-service.html" class="nav-link"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>Sell Your Skills</span></a>
+            <a href="my-applications.html" class="nav-link"><i class="fa-solid fa-file-lines"></i> <span>My Applications</span></a>
+            <a href="orders.html" class="nav-link"><i class="fa-solid fa-box"></i> <span>My Orders</span></a>
+            <a href="saved-jobs.html" class="nav-link"><i class="fa-solid fa-bookmark"></i> <span>Saved Jobs</span></a>
+            <a href="messages.html" class="nav-link"><i class="fa-solid fa-message"></i> <span>Messages</span></a>
+        </nav>
+
+        <div class="sidebar-label">FINANCES</div>
+        <nav class="sidebar-nav">
+            <a href="wallet.html" class="nav-link"><i class="fa-solid fa-chart-line"></i> <span>My Earnings</span></a>
+            <a href="wallet.html" class="nav-link"><i class="fa-solid fa-wallet"></i> <span>Wallet</span></a>
+        </nav>
+
+        <div class="sidebar-label">ACCOUNT</div>
+        <nav class="sidebar-nav">
+            <a href="coming-soon.html?feature=Profile" class="nav-link"><i class="fa-solid fa-user"></i> <span>My Profile</span></a>
+            <a href="settings.html" class="nav-link"><i class="fa-solid fa-gear"></i> <span>Settings</span></a>
+            <a href="referrals.html" class="nav-link"><i class="fa-solid fa-gift"></i> <span>Refer &amp; Earn</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <button class="logout-btn" id="logoutBtn">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Log Out
+            </button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="jobs-topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div>
+                    <h2>Find Opportunities</h2>
+                    <p>Discover opportunities and earn while you study.</p>
+                </div>
+            </div>
+
+            <div class="jobs-user">
+                <div class="user-avatar" id="userAvatar">S</div>
+                <span id="userName">Student</span>
+            </div>
+        </header>
+
+        <section class="jobs-hero">
+            <div>
+                <span class="hero-tag">YOUR NEXT OPPORTUNITY STARTS HERE</span>
+                <h1>Find work. Build skills.<br>Earn while you study.</h1>
+                <p>
+                    Explore flexible opportunities designed for students
+                    and young professionals.
+                </p>
+            </div>
+
+            <div class="hero-icon">
+                <i class="fas fa-briefcase"></i>
+            </div>
+        </section>
+
+        <section class="jobs-search-section">
+
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search job title, company or keyword..."
+                >
+            </div>
+
+            <div class="filter-row">
+
+                <select id="workModeFilter">
+                    <option value="">All Work Modes</option>
+                    <option value="remote">Remote</option>
+                    <option value="hybrid">Hybrid</option>
+                    <option value="physical">Physical</option>
+                </select>
+
+                <select id="jobTypeFilter">
+                    <option value="">All Job Types</option>
+                    <option value="part-time">Part-time</option>
+                    <option value="full-time">Full-time</option>
+                    <option value="internship">Internship</option>
+                    <option value="freelance">Freelance</option>
+                    <option value="contract">Contract</option>
+                </select>
+
+                <select id="experienceFilter">
+                    <option value="">All Experience Levels</option>
+                    <option value="no-experience">No Experience Needed</option>
+                </select>
+
+                <button id="clearFilters">
+                    <i class="fas fa-rotate-left"></i> Clear
+                </button>
+
+            </div>
+
+        </section>
+
+        <section class="jobs-list-section">
+
+            <div class="jobs-heading">
+                <div>
+                    <h2>Available Opportunities</h2>
+                    <p id="jobsCount">Loading opportunities...</p>
+                </div>
+            </div>
+
+            <div id="jobsContainer" class="jobs-grid">
+                <div class="loading-state">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Finding opportunities for you...</p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- Job details modal -->
+<div class="modal-overlay" id="jobModal">
+    <div class="job-modal">
+
+        <button class="modal-close" id="closeJobModal">
+            <i class="fas fa-times"></i>
+        </button>
+
+        <div id="jobDetailsContent"></div>
+
+    </div>
+</div>
+
+<!-- Application modal -->
+<div class="modal-overlay" id="applicationModal">
+    <div class="application-modal">
+
+        <button class="modal-close" id="closeApplicationModal">
+            <i class="fas fa-times"></i>
+        </button>
+
+        <h2>Apply for this opportunity</h2>
+        <p>Introduce yourself and tell the employer why you're suitable.</p>
+
+        <form id="applicationForm">
+
+            <label for="coverLetter">Cover Letter</label>
+            <textarea
+                id="coverLetter"
+                rows="7"
+                placeholder="Tell the employer about yourself and why you want this opportunity..."
+                required
+            ></textarea>
+
+            <div class="form-group">
+                <label for="cvFile">Upload your CV / Resume</label>
+
+                <input
+                    type="file"
+                    id="cvFile"
+                    accept=".pdf,.doc,.docx"
+                >
+
+                <small>
+                    Accepted formats: PDF, DOC, DOCX. Maximum size: 5MB.
+                </small>
+            </div>
+
+            <button type="submit" id="applySubmitBtn">
+                Submit Application
+            </button>
+
+            <p id="applicationMessage"></p>
+
+        </form>
+
+    </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-avatar.js"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+
+    const supabaseConfigured =
+        SUPABASE_URL.startsWith("https://") &&
+        SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" &&
+        SUPABASE_KEY.trim().length > 0 &&
+        SUPABASE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+    const supabaseClient = 
+        supabaseConfigured && window.supabase
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+
+    if (!supabaseConfigured || !window.supabase) {
+        console.error(
+            "StudentPlug requires a Supabase project URL and publishable key."
+        );
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+
+        const jobsContainer = document.getElementById("jobsContainer");
+        const jobsCount = document.getElementById("jobsCount");
+
+        const searchInput = document.getElementById("searchInput");
+        const workModeFilter = document.getElementById("workModeFilter");
+        const jobTypeFilter = document.getElementById("jobTypeFilter");
+        const experienceFilter = document.getElementById("experienceFilter");
+
+        const jobModal = document.getElementById("jobModal");
+        const applicationModal = document.getElementById("applicationModal");
+
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        const menuToggle = document.getElementById("menuToggle");
+        const sidebarClose = document.getElementById("sidebarClose");
+
+        function closeSidebar() {
+            if (sidebar) sidebar.classList.remove("open");
+            if (overlay) overlay.classList.remove("show");
+            if (menuToggle) {
+                menuToggle.setAttribute("aria-expanded", "false");
+                menuToggle.setAttribute("aria-label", "Open navigation menu");
+            }
+        }
+
+        if (menuToggle && sidebar) {
+            menuToggle.addEventListener("click", () => {
+                const isOpen = sidebar.classList.toggle("open");
+                if (overlay) overlay.classList.toggle("show", isOpen);
+                menuToggle.setAttribute("aria-expanded", String(isOpen));
+                menuToggle.setAttribute(
+                    "aria-label",
+                    isOpen ? "Close navigation menu" : "Open navigation menu"
+                );
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener("click", closeSidebar);
+        }
+        if (sidebarClose) {
+            sidebarClose.addEventListener("click", closeSidebar);
+        }
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeSidebar();
+        });
+
+        if (!supabaseClient) {
+            jobsContainer.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <h3>Supabase is not configured</h3>
+                    <p>Add your project URL and publishable key, then reload this page.</p>
+                </div>
+            `;
+            jobsCount.textContent = "Unable to load opportunities";
+            return;
+        }
+
+        let currentUser = null;
+        let currentJob = null;
+        let allJobs = [];
+        let savedJobIds = new Set();
+
+        async function uploadStudentCV(file) {
+            if (!file) {
+                return null;
+            }
+
+            const allowedTypes = [
+                "application/pdf",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                throw new Error("Please upload a PDF, DOC, or DOCX file.");
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                throw new Error("Your CV must not exceed 5MB.");
+            }
+
+            const extension = file.name.split(".").pop().toLowerCase();
+            const filePath = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+            const { data, error } = await supabaseClient.storage
+                .from("student-cvs")
+                .upload(filePath, file, {
+                    contentType: file.type,
+                    upsert: false
+                });
+
+            if (error) {
+                throw error;
+            }
+
+            return data.path;
+        }
+
+        async function ensureStudentProfile() {
+            const metadata = currentUser.user_metadata || {};
+            const profile = {
+                id: currentUser.id,
+                role: "student"
+            };
+
+            for (const field of [
+                "full_name",
+                "phone",
+                "university",
+                "department",
+                "level"
+            ]) {
+                if (typeof metadata[field] === "string" && metadata[field].trim()) {
+                    profile[field] = metadata[field].trim();
+                }
+            }
+
+            const { error } = await supabaseClient
+                .from("profiles")
+                .upsert(profile, { onConflict: "id", ignoreDuplicates: true });
+
+            if (error) {
+                throw new Error(`Unable to create your student profile: ${error.message}`);
+            }
+        }
+
+        // Escape database text before inserting it into HTML
+        function escapeHTML(value = "") {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[char]);
+        }
+
+        function formatSalary(job) {
+            const min = job.salary_min;
+            const max = job.salary_max;
+
+            if (min != null && max != null) {
+                return `₦${Number(min).toLocaleString("en-NG")} - ₦${Number(max).toLocaleString("en-NG")}`;
+            }
+
+            if (min != null) {
+                return `From ₦${Number(min).toLocaleString("en-NG")}`;
+            }
+
+            if (max != null) {
+                return `Up to ₦${Number(max).toLocaleString("en-NG")}`;
+            }
+
+            return "Salary not specified";
+        }
+
+        function formatLabel(value = "") {
+            return value
+                .replaceAll("-", " ")
+                .replace(/\b\w/g, letter => letter.toUpperCase());
+        }
+
+        function isBeginnerJob(job) {
+            return job.experience_level === "no-experience";
+        }
+
+        // Check login
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
+
+        if (sessionError) {
+            console.error("Session error:", sessionError);
+            jobsContainer.innerHTML =
+                `<div class="empty-state"><h3>Unable to verify your session</h3><p>Please refresh the page or log in again.</p></div>`;
+            jobsCount.textContent = "Unable to load opportunities";
+            return;
+        }
+
+        if (!sessionData.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        currentUser = sessionData.session.user;
+
+        const userMetadata = currentUser.user_metadata || {};
+
+        // Block only confirmed employer accounts — allow students and untagged users through
+        const isConfirmedEmployer =
+            userMetadata.account_type === "employer" ||
+            userMetadata.role === "employer" ||
+            Boolean(userMetadata.company);
+
+        if (isConfirmedEmployer) {
+            jobsContainer.innerHTML =
+                `<div class="empty-state"><h3>Student account required</h3><p>This page is for student accounts. <a href="employer.html" style="color:var(--primary);font-weight:700;">Go to Employer Dashboard →</a></p></div>`;
+            return;
+        }
+
+        const accountName = userMetadata.full_name || currentUser.email || "Student";
+        const avatar = document.getElementById("userAvatar");
+        document.getElementById("userName").textContent = accountName;
+        window.setAccountAvatar(avatar, null, accountName);
+
+        const { data: accountProfile, error: accountProfileError } = await supabaseClient
+            .from("profiles")
+            .select("profile_image_url")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (accountProfileError) {
+            console.error("Unable to load your profile picture:", accountProfileError);
+        } else {
+            window.setAccountAvatar(
+                avatar,
+                accountProfile?.profile_image_url,
+                accountName,
+                `${accountName}'s profile picture`
+            );
+        }
+
+        async function loadSavedJobIds() {
+            const { data, error } = await supabaseClient
+                .from("saved_jobs")
+                .select("job_id")
+                .eq("user_id", currentUser.id);
+
+            if (error) {
+                console.error("Unable to load saved jobs:", error);
+                savedJobIds = new Set();
+                return;
+            }
+
+            savedJobIds = new Set((data || []).map(item => item.job_id));
+        }
+
+        async function toggleSavedJob(job, button) {
+            if (!job || job.employer_id === currentUser.id) return;
+
+            button.disabled = true;
+            if (savedJobIds.has(job.id)) {
+                const { error } = await supabaseClient
+                    .from("saved_jobs")
+                    .delete()
+                    .eq("user_id", currentUser.id)
+                    .eq("job_id", job.id);
+
+                if (error) {
+                    alert("Unable to remove saved job.");
+                    console.error(error);
+                    button.disabled = false;
+                    return;
+                }
+
+                savedJobIds.delete(job.id);
+                button.classList.remove("saved");
+                button.textContent = "♡ Save Job";
+                button.setAttribute("aria-pressed", "false");
+            } else {
+                const { error } = await supabaseClient
+                    .from("saved_jobs")
+                    .insert({
+                        user_id: currentUser.id,
+                        job_id: job.id
+                    });
+
+                if (error) {
+                    if (error.code === "23505") {
+                        savedJobIds.add(job.id);
+                        button.classList.add("saved");
+                        button.textContent = "♥ Saved";
+                        button.setAttribute("aria-pressed", "true");
+                    } else {
+                        alert("Unable to save job.");
+                        console.error(error);
+                    }
+                    button.disabled = false;
+                    return;
+                }
+
+                savedJobIds.add(job.id);
+                button.classList.add("saved");
+                button.textContent = "♥ Saved";
+                button.setAttribute("aria-pressed", "true");
+            }
+            button.disabled = false;
+        }
+
+        await loadSavedJobIds();
+
+        // Load jobs
+        async function loadJobs() {
+
+            jobsContainer.innerHTML = `
+                <div class="loading-state">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Loading opportunities...</p>
+                </div>
+            `;
+
+            const { data, error } = await supabaseClient
+                .from("jobs")
+                .select("*")
+                .eq("status", "active")
+                .order("created_at", { ascending: false });
+
+            if (error) {
+                console.error("Jobs error:", error);
+
+                jobsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <h3>Unable to load jobs</h3>
+                        <p>${error.message || "Please refresh the page or try again later."}</p>
+                        <p style="font-size:11px;margin-top:8px;opacity:.7">Error code: ${error.code || "unknown"}</p>
+                    </div>
+                `;
+
+                jobsCount.textContent = "Unable to load opportunities";
+                return;
+            }
+
+            // Exclude expired opportunities
+            const today = new Date().toISOString().slice(0, 10);
+
+            allJobs = (data || []).filter(job =>
+                !job.application_deadline ||
+                job.application_deadline >= today
+            );
+
+            renderJobs(allJobs);
+
+            const requestedJobId =
+                new URLSearchParams(window.location.search).get("job");
+            if (requestedJobId) {
+                const requestedJob = allJobs.find(job => job.id === requestedJobId);
+                if (requestedJob) openJobDetails(requestedJob);
+            }
+        }
+
+        // Display jobs
+        function renderJobs(jobs) {
+
+            jobsCount.textContent =
+                `${jobs.length} opportunity${jobs.length === 1 ? "" : "ies"} found`;
+
+            if (jobs.length === 0) {
+                jobsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <h3>No opportunities found</h3>
+                        <p>Try changing your search or filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            jobsContainer.innerHTML = jobs.map(job => {
+
+                const company = job.company_name || "StudentPlug Employer";
+                const title = escapeHTML(job.title);
+                const description = escapeHTML(job.description || "");
+                const location = escapeHTML(job.location || "Location not specified");
+
+                const tags = [
+                    job.job_type ? formatLabel(job.job_type) : "",
+                    job.work_mode ? formatLabel(job.work_mode) : "",
+                    isBeginnerJob(job) ? "No Experience Needed" : ""
+                ].filter(Boolean);
+
+                return `
+                    <article class="job-card">
+
+                        <div class="job-card-top">
+                            <div class="company-logo">
+                                ${escapeHTML(company.charAt(0).toUpperCase())}
+                            </div>
+
+                            <span class="job-status">OPEN</span>
+                        </div>
+
+                        <h3>${title}</h3>
+
+                        <p class="job-company">
+                            ${escapeHTML(company)}
+                        </p>
+
+                        <p class="job-description">
+                            ${description.length > 130
+                                ? description.substring(0, 130) + "..."
+                                : description}
+                        </p>
+
+                        <div class="job-tags">
+                            ${tags.map(tag =>
+                                `<span class="job-tag">${escapeHTML(tag)}</span>`
+                            ).join("")}
+                        </div>
+
+                        <p class="job-company">
+                            <i class="fas fa-map-marker-alt"></i>
+                            ${location}
+                        </p>
+
+                        <div class="job-card-bottom">
+                            <span class="job-salary">
+                                ${formatSalary(job)}
+                            </span>
+
+                            <div class="job-card-actions">
+                                <button
+                                    class="view-job-btn"
+                                    data-job-id="${escapeHTML(job.id)}"
+                                >
+                                    View Details
+                                </button>
+                                ${job.employer_id !== currentUser.id ? `
+                                    <button
+                                        class="save-job-btn${savedJobIds.has(job.id) ? " saved" : ""}"
+                                        data-save-job-id="${escapeHTML(job.id)}"
+                                        aria-pressed="${savedJobIds.has(job.id) ? "true" : "false"}"
+                                    >
+                                        ${savedJobIds.has(job.id) ? "♥ Saved" : "♡ Save Job"}
+                                    </button>
+                                ` : ""}
+                                ${job.employer_id !== currentUser.id ? `
+                                    <button
+                                        class="report-content-btn"
+                                        data-report-type="job"
+                                        data-report-id="${escapeHTML(job.id)}"
+                                    >
+                                        Report
+                                    </button>
+                                ` : ""}
+                            </div>
+                        </div>
+
+                    </article>
+                `;
+            }).join("");
+        }
+
+        // Search and filters
+        function filterJobs() {
+
+            const search = searchInput.value.toLowerCase().trim();
+            const workMode = workModeFilter.value;
+            const jobType = jobTypeFilter.value;
+            const experience = experienceFilter.value;
+
+            const filtered = allJobs.filter(job => {
+
+                const searchText = [
+                    job.title,
+                    job.company_name,
+                    job.description,
+                    job.location
+                ].join(" ").toLowerCase();
+
+                const matchesSearch = !search || searchText.includes(search);
+                const matchesWorkMode = !workMode || job.work_mode === workMode;
+                const matchesJobType = !jobType || job.job_type === jobType;
+
+                const matchesExperience =
+                    !experience ||
+                    job.experience_level === experience;
+
+                return matchesSearch &&
+                    matchesWorkMode &&
+                    matchesJobType &&
+                    matchesExperience;
+            });
+
+            renderJobs(filtered);
+        }
+
+        searchInput.addEventListener("input", filterJobs);
+        workModeFilter.addEventListener("change", filterJobs);
+        jobTypeFilter.addEventListener("change", filterJobs);
+        experienceFilter.addEventListener("change", filterJobs);
+
+        document.getElementById("clearFilters").addEventListener("click", () => {
+            searchInput.value = "";
+            workModeFilter.value = "";
+            jobTypeFilter.value = "";
+            experienceFilter.value = "";
+            renderJobs(allJobs);
+        });
+
+        jobsContainer.addEventListener("click", event => {
+            const button = event.target.closest(".save-job-btn");
+            if (!button) return;
+
+            const job = allJobs.find(item => item.id === button.dataset.saveJobId);
+            if (!job) return;
+            toggleSavedJob(job, button);
+        });
+
+        // Open job details
+        jobsContainer.addEventListener("click", event => {
+
+            const button = event.target.closest(".view-job-btn");
+
+            if (!button) return;
+
+            const job = allJobs.find(item => item.id === button.dataset.jobId);
+
+            if (!job) return;
+
+            openJobDetails(job);
+        });
+
+        function openJobDetails(job) {
+
+            currentJob = job;
+
+            document.getElementById("jobDetailsContent").innerHTML = `
+
+                <span class="job-status">OPEN OPPORTUNITY</span>
+
+                <h2>${escapeHTML(job.title)}</h2>
+
+                <p>
+                    <strong>${escapeHTML(job.company_name || "StudentPlug Employer")}</strong>
+                </p>
+
+                <div class="job-tags">
+                    <span class="job-tag">${escapeHTML(formatLabel(job.job_type || "Not specified"))}</span>
+                    <span class="job-tag">${escapeHTML(formatLabel(job.work_mode || "Not specified"))}</span>
+                    ${isBeginnerJob(job)
+                        ? '<span class="job-tag">No Experience Needed</span>'
+                        : ""}
+                </div>
+
+                <div class="job-detail-section">
+                    <h3>Salary</h3>
+                    <p>${escapeHTML(formatSalary(job))}</p>
+                </div>
+
+                <div class="job-detail-section">
+                    <h3>Location</h3>
+                    <p>${escapeHTML(job.location || "Not specified")}</p>
+                </div>
+
+                <div class="job-detail-section">
+                    <h3>Job Description</h3>
+                    <p>${escapeHTML(job.description || "No description provided.")}</p>
+                </div>
+
+                <div class="job-detail-section">
+                    <h3>Requirements</h3>
+                    <p>${escapeHTML(job.requirements || "No specific requirements provided.")}</p>
+                </div>
+
+                <div class="job-detail-section">
+                    <h3>Application Deadline</h3>
+                    <p>${job.application_deadline
+                        ? escapeHTML(job.application_deadline)
+                        : "Not specified"}</p>
+                </div>
+
+                ${job.employer_id !== currentUser.id ? `
+                    <button
+                        class="save-job-btn${savedJobIds.has(job.id) ? " saved" : ""}"
+                        id="saveJobDetailsBtn"
+                        aria-pressed="${savedJobIds.has(job.id) ? "true" : "false"}"
+                    >
+                        ${savedJobIds.has(job.id) ? "♥ Saved" : "♡ Save Job"}
+                    </button>
+                ` : ""}
+                <button class="detail-apply-btn" id="openApplyForm">
+                    Apply for this Opportunity
+                </button>
+            `;
+
+            jobModal.classList.add("show");
+
+            const saveDetailsButton =
+                document.getElementById("saveJobDetailsBtn");
+            if (saveDetailsButton) {
+                saveDetailsButton.addEventListener("click", () => {
+                    toggleSavedJob(job, saveDetailsButton);
+                });
+            }
+
+            document.getElementById("openApplyForm").addEventListener("click", () => {
+                jobModal.classList.remove("show");
+                applicationModal.classList.add("show");
+            });
+        }
+
+        // Close modals
+        document.getElementById("closeJobModal").onclick = () => {
+            jobModal.classList.remove("show");
+        };
+
+        document.getElementById("closeApplicationModal").onclick = () => {
+            applicationModal.classList.remove("show");
+        };
+
+        [jobModal, applicationModal].forEach(modal => {
+            modal.addEventListener("click", event => {
+                if (event.target === modal) {
+                    modal.classList.remove("show");
+                }
+            });
+        });
+
+        // Submit application
+        document.getElementById("applicationForm").addEventListener("submit", async event => {
+
+            event.preventDefault();
+
+            if (!currentJob) return;
+
+            const coverLetter = document.getElementById("coverLetter").value.trim();
+            const cvFile = document.getElementById("cvFile").files[0];
+
+            const submitButton = document.getElementById("applySubmitBtn");
+            const message = document.getElementById("applicationMessage");
+
+            if (!coverLetter) {
+                message.textContent = "Please enter your cover letter.";
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+            message.textContent = "";
+
+            try {
+                await ensureStudentProfile();
+                const cvPath = await uploadStudentCV(cvFile);
+
+                const { error } = await supabaseClient
+                    .from("applications")
+                    .insert({
+                        job_id: currentJob.id,
+                        student_id: currentUser.id,
+                        cover_letter: coverLetter,
+                        cv_url: cvPath
+                    });
+
+                if (error) {
+                    console.error("Application error:", error);
+
+                    if (error.code === "23505") {
+                        message.textContent = "You have already applied for this opportunity.";
+                    } else if (error.code === "42501") {
+                        message.textContent = "You are not permitted to apply. Please check your account.";
+                    } else if (error.code === "42P17") {
+                        message.textContent = "Applications are temporarily unavailable due to a database security policy issue. Please contact support.";
+                    } else if (error.code === "23503" && error.message.includes("applications_student_id_fkey")) {
+                        message.textContent = "Your student profile is missing. Please sign out, sign back in, and try again. If this continues, contact support.";
+                    } else {
+                        message.textContent = `Application failed: ${error.message}`;
+                    }
+                    return;
+                }
+
+                message.textContent = "Your application has been submitted successfully!";
+                message.style.color = "#0b5f4d";
+                document.getElementById("applicationForm").reset();
+
+                setTimeout(() => {
+                    applicationModal.classList.remove("show");
+                    message.textContent = "";
+                }, 1800);
+            } catch (error) {
+                console.error("Application request failed:", error);
+                message.textContent = `Application failed: ${error.message}`;
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Application";
+            }
+        });
+
+        // Logout
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+
+            const confirmed = confirm("Are you sure you want to log out?");
+
+            if (!confirmed) return;
+
+            const { error } = await supabaseClient.auth.signOut();
+
+            if (error) {
+                console.error("Logout error:", error);
+                alert(`Unable to log out: ${error.message}`);
+                return;
+            }
+
+            window.location.href = "../login.html";
+        });
+
+        // Initial load
+        await loadJobs();
+
+    });
+</script>
+
+<script src="report-content.js"></script>
+
+</body>
+</html>

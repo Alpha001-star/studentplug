@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="../dashboard/theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>StudentPlug Admin Dashboard</title>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../dashboard/account-avatar.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f5;
+            color: #1d3025;
+        }
+
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #103d28;
+            color: white;
+            padding: 30px 20px;
+            position: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            margin-bottom: 45px;
+        }
+
+        .brand h2 {
+            font-size: 25px;
+        }
+
+        .brand h2 span {
+            color: #65d98a;
+        }
+
+        .brand small {
+            display: block;
+            color: #a9c5b4;
+            margin-top: 8px;
+            letter-spacing: 2px;
+            font-size: 10px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar nav a {
+            color: #d5e6db;
+            text-decoration: none;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #159447;
+            color: white;
+        }
+
+        .logout-btn {
+            margin-top: auto;
+            padding: 13px;
+            border: none;
+            background: #ffffff;
+            color: #103d28;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .admin-theme-toggle {
+            margin-top: 12px;
+            margin-bottom: 12px;
+            padding: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: transparent;
+            color: #d5e6db;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        .admin-theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: white;
+        }
+
+        .logout-btn:hover {
+            background: #e8f7ed;
+        }
+
+        .main-content {
+            width: calc(100% - 250px);
+            margin-left: 250px;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+        }
+
+        .topbar p {
+            color: #7b8b81;
+            margin-top: 7px;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: bold;
+        }
+
+        .admin-avatar {
+            background: #159447;
+            color: white;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+
+        .admin-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .welcome-card {
+            background: #159447;
+            color: white;
+            padding: 30px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .welcome-card p {
+            margin-top: 9px;
+            color: #e0f4e7;
+        }
+
+        .welcome-card span {
+            font-size: 12px;
+            border: 1px solid white;
+            padding: 9px 14px;
+            border-radius: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            border: 1px solid #e8eee9;
+        }
+
+        .stat-card p {
+            color: #718078;
+            font-size: 14px;
+        }
+
+        .stat-card h2 {
+            font-size: 29px;
+            margin: 14px 0 8px;
+            color: #159447;
+        }
+
+        .stat-card small {
+            color: #98a49c;
+        }
+
+        .finance-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 22px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            border: 1px solid #e8eee9;
+        }
+
+        .finance-card p {
+            color: #718078;
+            margin-bottom: 12px;
+        }
+
+        .finance-card h2 {
+            color: #159447;
+            font-size: 25px;
+        }
+
+        .admin-section {
+            margin-top: 45px;
+            scroll-margin-top: 25px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .section-heading button {
+            padding: 9px 17px;
+            background: #159447;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .section-heading button:hover {
+            background: #103d28;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            overflow-x: auto;
+            border: 1px solid #e8eee9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th,
+        td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #edf1ee;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8faf8;
+            color: #64736a;
+        }
+
+        td {
+            color: #43534a;
+        }
+
+        .empty-row {
+            text-align: center;
+            color: #8a978f;
+            padding: 25px;
+        }
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .management-card {
+            min-width: 0;
+            padding: 25px;
+            background: white;
+            border: 1px solid #e8eee9;
+            border-radius: 12px;
+        }
+
+        .management-card h3 {
+            margin-bottom: 10px;
+        }
+
+        .management-card > p {
+            color: #718078;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 17px;
+        }
+
+        .management-card input,
+        .management-card textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dce5de;
+            border-radius: 7px;
+            margin: 10px 0;
+            font: inherit;
+        }
+
+        .management-card input:focus,
+        .management-card textarea:focus {
+            outline: 2px solid #159447;
+            outline-offset: 1px;
+        }
+
+        .management-card button {
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+        }
+
+        .management-card .management-link {
+            display: inline-block;
+            padding: 11px 16px;
+            margin: 5px 5px 5px 0;
+            border-radius: 7px;
+            background: #edf8f0;
+            color: #159447;
+            font-size: 13px;
+            text-decoration: none;
+        }
+
+        .management-card button:hover {
+            background: #103d28;
+        }
+
+        .management-card button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .management-card .danger-btn {
+            background: #dc3545;
+        }
+
+        .management-card .secondary-btn {
+            background: #64736a;
+        }
+
+        .management-item {
+            border-top: 1px solid #edf1ee;
+            padding: 15px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .management-item strong {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .management-item small {
+            color: #718078;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .management-item button {
+            font-size: 12px;
+        }
+
+        .management-message {
+            min-height: 1.4em;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .menu-toggle {
+            display: none;
+        }
+
+        .sidebar-overlay {
+            display: none;
+        }
+
+        @media (max-width: 1000px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 700px) {
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: -280px;
+                z-index: 1001;
+                width: 260px;
+                height: 100vh;
+                height: 100dvh;
+                overflow-y: auto;
+                padding: 24px 20px;
+                box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+                transition: left 0.25s ease;
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar nav {
+                display: flex;
+                flex: 1 1 auto;
+                flex-direction: column;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior-y: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .logout-btn {
+                margin-top: auto;
+            }
+
+            .admin-layout {
+                display: block;
+            }
+
+            .main-content {
+                width: 100%;
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .topbar {
+                align-items: center;
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .topbar > div:first-of-type {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .topbar h1 {
+                font-size: clamp(18px, 4.5vw, 25px);
+            }
+
+            .topbar p,
+            .admin-profile span {
+                display: none;
+            }
+
+            .menu-toggle {
+                display: inline-flex;
+                flex: none;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                gap: 5px;
+                width: 42px;
+                height: 42px;
+                border: 1px solid #dce6df;
+                border-radius: 8px;
+                background: white;
+                cursor: pointer;
+            }
+
+            .menu-toggle span {
+                width: 19px;
+                height: 2px;
+                border-radius: 2px;
+                background: #103d28;
+            }
+
+            .sidebar-overlay.show {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 1000;
+                border: 0;
+                background: rgba(0, 0, 0, 0.45);
+            }
+
+            .welcome-card {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .finance-card {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    <aside class="sidebar" id="adminSidebar">
+
+        <div class="brand">
+            <h2>Student<span>Plug</span></h2>
+            <small>ADMINISTRATION</small>
+        </div>
+
+        <nav>
+            <a href="#overview" class="active">Dashboard</a>
+            <a href="#users">Users</a>
+            <a href="#jobs">Jobs</a>
+            <a href="#applications">Applications</a>
+            <a href="#payments">Payments</a>
+            <a href="#withdrawals">Withdrawals</a>
+            <a href="#transactions">Transactions</a>
+            <a href="verification.html">🛡️ Verification Centre</a>
+            <a href="referrals.html">Referral Management</a>
+            <a href="support.html">Support Management</a>
+            <a href="email.html">Email Management</a>
+            <a href="analytics.html">Platform Analytics</a>
+            <a href="users.html">User Management</a>
+            <a href="security.html">Security Centre</a>
+            <a href="disputes.html">Dispute Management</a>
+            <a href="reviews.html">&#11088; Review Moderation</a>
+            <a href="rewards.html">💰 Referral Reward Management</a>
+            <a href="finance.html">💰 Financial Control Centre</a>
+            <a href="transactions.html">📜 Transaction Ledger</a>
+            <a href="revenue.html">💹 Commission &amp; Revenue Centre</a>
+            <a href="ambassadors.html">🎓 Campus Ambassador Management</a>
+            <a href="ambassador-performance.html">📊 Ambassador Performance Centre</a>
+            <a href="ambassador-campaigns.html">🚀 Ambassador Campaign Centre</a>
+            <a href="#management">Management Centre</a>
+        </nav>
+
+        <button
+            type="button"
+            class="admin-theme-toggle"
+            id="adminThemeToggle"
+            aria-pressed="false"
+        >Switch to Light Mode</button>
+
+        <button id="adminLogout" class="logout-btn">
+            Log Out
+        </button>
+
+    </aside>
+
+    <button
+        type="button"
+        class="sidebar-overlay"
+        id="sidebarOverlay"
+        aria-label="Close admin navigation"
+        aria-hidden="true"
+    ></button>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <button
+                type="button"
+                class="menu-toggle"
+                id="menuToggle"
+                aria-label="Open navigation menu"
+                aria-controls="adminSidebar"
+                aria-expanded="false"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p>Manage and monitor StudentPlug.</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="admin-avatar">SP</div>
+                <span id="adminName">Administrator</span>
+            </div>
+        </header>
+
+        <section id="overview">
+
+            <div class="welcome-card">
+                <div>
+                    <h2>Welcome to StudentPlug Admin</h2>
+                    <p>Here's what's happening on your platform.</p>
+                </div>
+                <span>ADMIN PANEL</span>
+            </div>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Total Users</p>
+                    <h2 id="totalUsers">0</h2>
+                    <small>Registered accounts</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Students</p>
+                    <h2 id="totalStudents">0</h2>
+                    <small>Student accounts</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Employers</p>
+                    <h2 id="totalEmployers">0</h2>
+                    <small>Employer accounts</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Active Jobs</p>
+                    <h2 id="totalJobs">0</h2>
+                    <small>Available opportunities</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Applications</p>
+                    <h2 id="totalApplications">0</h2>
+                    <small>Submitted applications</small>
+                </div>
+
+                <div class="stat-card">
+                    <p>Successful Deposits</p>
+                    <h2 id="totalPayments">0</h2>
+                    <small>Successful wallet deposits</small>
+                </div>
+
+            </div>
+
+            <div class="finance-card">
+
+                <div>
+                    <p>Total Successful Deposits</p>
+                    <h2 id="totalDeposits">₦0</h2>
+                </div>
+
+                <div>
+                    <p>Successful Withdrawals</p>
+                    <h2 id="totalWithdrawals">₦0</h2>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="users">
+
+            <div class="section-heading">
+                <h2>Registered Users</h2>
+                <button onclick="loadUsers()">Refresh</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>University</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="jobs">
+
+            <div class="section-heading">
+                <h2>Recent Jobs</h2>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Job Title</th>
+                            <th>Company</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobsTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="applications">
+
+            <div class="section-heading">
+                <h2>Recent Applications</h2>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Job</th>
+                            <th>Student ID</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="payments">
+
+            <div class="section-heading">
+                <h2>Recent Wallet Deposits</h2>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Amount</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="paymentsTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="withdrawals">
+
+            <div class="section-heading">
+                <h2>Withdrawal Requests</h2>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="withdrawalsTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="transactions">
+
+            <div class="section-heading">
+                <h2>Wallet Transactions</h2>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Reference</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTable"></tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section class="admin-section" id="management">
+            <div class="section-heading">
+                <h2>Management Centre</h2>
+            </div>
+
+            <div class="management-grid">
+                <div class="management-card">
+                    <h3>Platform Commission</h3>
+                    <p>The fee is locked when an order is paid. The seller receives the remainder in their wallet after marking the order complete.</p>
+                    <label for="platformFee">Commission percentage</label>
+                    <input type="number" id="platformFee" min="0" max="30" step="0.5" inputmode="decimal">
+                    <button id="savePlatformFee" type="button">Save Commission</button>
+                    <p id="feeMessage" class="management-message" role="status" aria-live="polite"></p>
+                </div>
+
+                <div class="management-card">
+                    <h3>User Management</h3>
+                    <p>Search for a student or employer to suspend or restore. Administrator accounts are protected from these actions.</p>
+                    <label for="userSearch">Search by name or email</label>
+                    <input type="search" id="userSearch" autocomplete="off">
+                    <button id="searchUsers" type="button">Search Users</button>
+                    <div id="userManagementResults" aria-live="polite"></div>
+                </div>
+
+                <div class="management-card">
+                    <h3>Job Moderation</h3>
+                    <p>New jobs stay hidden until approved. You can approve, investigate, or reject them.</p>
+                    <button id="refreshModeration" type="button">Load Jobs</button>
+                    <div id="jobModerationResults" aria-live="polite"></div>
+                </div>
+
+                <div class="management-card">
+                    <h3>Reported Content</h3>
+                    <p>Review reports submitted for jobs and marketplace services.</p>
+                    <button id="refreshReports" type="button">Load Reports</button>
+                    <div id="reportResults" aria-live="polite"></div>
+                </div>
+
+                <div class="management-card">
+                    <h3>Dispute Centre</h3>
+                    <p>Review order disputes. Paid funds stay held until the buyer approves delivery or an admin resolves the dispute.</p>
+                    <button id="refreshDisputes" type="button">Load Disputes</button>
+                    <div id="disputeResults" aria-live="polite"></div>
+                </div>
+
+                <div class="management-card" id="verification">
+                    <h3>Account Verification</h3>
+                    <p>Review private identity documents and approve or reject verification requests.</p>
+                    <a class="management-link" href="verification.html">
+                        Open Verification Centre
+                    </a>
+                    <button id="refreshVerifications" type="button">Load Requests</button>
+                    <div id="verificationResults" aria-live="polite"></div>
+                </div>
+
+                <div class="management-card">
+                    <h3>Marketplace Payments</h3>
+                    <p>Review Paystack test payments, platform fees, and seller wallet amounts.</p>
+                    <button id="refreshMarketplacePayments" type="button">Load Payments</button>
+                    <div id="marketplacePaymentResults" aria-live="polite"></div>
+                </div>
+
+                <div class="management-card">
+                    <h3>Admin Activity</h3>
+                    <p>Review a record of administrative changes.</p>
+                    <button id="refreshAudit" type="button">View Activity</button>
+                    <div id="auditResults" aria-live="polite"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const sidebar = document.getElementById("adminSidebar");
+    const menuToggle = document.getElementById("menuToggle");
+    const sidebarOverlay = document.getElementById("sidebarOverlay");
+    const mobileMenu = window.matchMedia("(max-width: 700px)");
+
+    function closeSidebar() {
+        sidebar.classList.remove("open");
+        sidebarOverlay.classList.remove("show");
+        sidebarOverlay.setAttribute("aria-hidden", "true");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation menu");
+        if (mobileMenu.matches) sidebar.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    function updateSidebarForViewport() {
+        if (mobileMenu.matches) {
+            sidebar.setAttribute("aria-hidden", String(!sidebar.classList.contains("open")));
+        } else {
+            sidebar.classList.remove("open");
+            sidebarOverlay.classList.remove("show");
+            sidebarOverlay.setAttribute("aria-hidden", "true");
+            sidebar.setAttribute("aria-hidden", "false");
+            menuToggle.setAttribute("aria-expanded", "false");
+            document.body.style.overflow = "";
+        }
+    }
+
+    menuToggle.addEventListener("click", () => {
+        const isOpen = sidebar.classList.toggle("open");
+        sidebarOverlay.classList.toggle("show", isOpen);
+        sidebarOverlay.setAttribute("aria-hidden", String(!isOpen));
+        sidebar.setAttribute("aria-hidden", String(!isOpen));
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
+        menuToggle.setAttribute(
+            "aria-label",
+            isOpen ? "Close navigation menu" : "Open navigation menu"
+        );
+        document.body.style.overflow = isOpen ? "hidden" : "";
+    });
+
+    sidebarOverlay.addEventListener("click", closeSidebar);
+    sidebar.querySelectorAll("nav a").forEach(link => {
+        link.addEventListener("click", closeSidebar);
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && sidebar.classList.contains("open")) {
+            closeSidebar();
+        }
+    });
+    mobileMenu.addEventListener("change", updateSidebarForViewport);
+    updateSidebarForViewport();
+
+    // ========================================
+    // STUDENTPLUG ADMIN DASHBOARD
+    // ========================================
+
+    const formatMoney = (kobo) => {
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            maximumFractionDigits: 2
+        }).format(Number(kobo || 0) / 100);
+    };
+
+    const formatDate = (date) => {
+        return date
+            ? new Date(date).toLocaleDateString("en-NG")
+            : "-";
+    };
+
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        row.appendChild(cell);
+    }
+
+    function showEmpty(tableId, columns, message = "No records found") {
+        const table = document.getElementById(tableId);
+        table.innerHTML = "";
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = columns;
+        cell.className = "empty-row";
+        cell.textContent = message;
+
+        row.appendChild(cell);
+        table.appendChild(row);
+    }
+
+    function showError(tableId, columns) {
+        showEmpty(tableId, columns, "Unable to load records.");
+    }
+
+    async function getRecords(table, columns = "*") {
+        const pageSize = 500;
+        const records = [];
+
+        for (let offset = 0; ; offset += pageSize) {
+            const { data, error } = await supabaseClient
+                .from(table)
+                .select(columns)
+                .range(offset, offset + pageSize - 1);
+
+            if (error) throw error;
+            records.push(...(data || []));
+            if (!data || data.length < pageSize) return records;
+        }
+    }
+
+    // ========================================
+    // ADMIN AUTHENTICATION
+    // ========================================
+
+    async function checkAdmin() {
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
+
+        if (sessionError || !session) {
+            window.location.href = "../login.html";
+            return false;
+        }
+
+        const { data: profile, error } = await supabaseClient
+            .from("profiles")
+            .select("full_name, role, profile_image_url")
+            .eq("id", session.user.id)
+            .single();
+
+        if (error || profile?.role !== "admin") {
+            alert("You are not authorized to access this page.");
+            await supabaseClient.auth.signOut();
+            window.location.href = "../login.html";
+            return false;
+        }
+
+        document.getElementById("adminName").textContent =
+            profile.full_name || "Administrator";
+
+        if (profile.profile_image_url) {
+            window.setAccountAvatar(
+                document.querySelector(".admin-avatar"),
+                profile.profile_image_url,
+                profile.full_name || "SP",
+                `${profile.full_name || "Administrator"}'s profile picture`
+            );
+        }
+
+        return true;
+    }
+
+    // ========================================
+    // DASHBOARD STATISTICS
+    // ========================================
+
+    async function loadStatistics() {
+        try {
+            const [
+                profiles,
+                jobs,
+                applications,
+                transactions,
+                withdrawals
+            ] = await Promise.all([
+                getRecords("profiles", "id, role"),
+                getRecords("jobs", "id, status, moderation_status"),
+                getRecords("applications", "id"),
+                getRecords("wallet_transactions", "amount_kobo, transaction_type, category, status"),
+                getRecords("withdrawal_requests", "amount_kobo, status")
+            ]);
+
+            const students = profiles.filter(
+                user => user.role === "student"
+            );
+
+            const employers = profiles.filter(
+                user => user.role === "employer"
+            );
+
+            const activeJobs = jobs.filter(
+                job =>
+                    job.status === "active" &&
+                    job.moderation_status === "approved"
+            );
+
+            const successfulDeposits = transactions.filter(
+                transaction =>
+                    transaction.transaction_type === "credit" &&
+                    transaction.category === "wallet_deposit" &&
+                    transaction.status === "posted"
+            );
+
+            const deposits = successfulDeposits
+                .reduce((sum, payment) =>
+                    sum + Number(payment.amount_kobo), 0
+                );
+
+            const completedWithdrawals = withdrawals
+                .filter(item => item.status === "paid")
+                .reduce((sum, item) =>
+                    sum + Number(item.amount_kobo), 0
+                );
+
+            document.getElementById("totalUsers").textContent =
+                profiles.length;
+
+            document.getElementById("totalStudents").textContent =
+                students.length;
+
+            document.getElementById("totalEmployers").textContent =
+                employers.length;
+
+            document.getElementById("totalJobs").textContent =
+                activeJobs.length;
+
+            document.getElementById("totalApplications").textContent =
+                applications.length;
+
+            document.getElementById("totalPayments").textContent =
+                successfulDeposits.length;
+
+            document.getElementById("totalDeposits").textContent =
+                formatMoney(deposits);
+
+            document.getElementById("totalWithdrawals").textContent =
+                formatMoney(completedWithdrawals);
+
+        } catch (error) {
+            console.error("Statistics error:", error);
+            alert("Some dashboard statistics could not be loaded.");
+        }
+    }
+
+    // ========================================
+    // USERS
+    // ========================================
+
+    async function loadUsers() {
+        try {
+            const users = await getRecords(
+                "profiles",
+                "full_name, email, role, university, created_at"
+            );
+
+            const table = document.getElementById("usersTable");
+            table.innerHTML = "";
+
+            if (!users.length) {
+                showEmpty("usersTable", 5);
+                return;
+            }
+
+            users.forEach(user => {
+                const row = document.createElement("tr");
+
+                addCell(row, user.full_name);
+                addCell(row, user.email);
+                addCell(row, user.role);
+                addCell(row, user.university);
+                addCell(row, formatDate(user.created_at));
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            showError("usersTable", 5);
+        }
+    }
+
+    // ========================================
+    // JOBS
+    // ========================================
+
+    async function loadJobs() {
+        try {
+            const jobs = await getRecords(
+                "jobs",
+                "title, company_name, job_type, status, created_at"
+            );
+
+            const table = document.getElementById("jobsTable");
+            table.innerHTML = "";
+
+            if (!jobs.length) {
+                showEmpty("jobsTable", 5);
+                return;
+            }
+
+            jobs.forEach(job => {
+                const row = document.createElement("tr");
+
+                addCell(row, job.title);
+                addCell(row, job.company_name);
+                addCell(row, job.job_type);
+                addCell(row, job.status);
+                addCell(row, formatDate(job.created_at));
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            showError("jobsTable", 5);
+        }
+    }
+
+    // ========================================
+    // APPLICATIONS
+    // ========================================
+
+    async function loadApplications() {
+        try {
+            const applications = await getRecords(
+                "applications",
+                "job_id, student_id, status, created_at"
+            );
+
+            const table = document.getElementById("applicationsTable");
+            table.innerHTML = "";
+
+            if (!applications.length) {
+                showEmpty("applicationsTable", 4);
+                return;
+            }
+
+            applications.forEach(application => {
+                const row = document.createElement("tr");
+
+                addCell(row, application.job_id);
+                addCell(row, application.student_id);
+                addCell(row, application.status);
+                addCell(row, formatDate(application.created_at));
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            showError("applicationsTable", 4);
+        }
+    }
+
+    // ========================================
+    // PAYMENTS
+    // ========================================
+
+    async function loadPayments() {
+        try {
+            const deposits = await getRecords(
+                "wallet_transactions",
+                "payment_reference, amount_kobo, transaction_type, category, status, created_at"
+            );
+            const successfulDeposits = deposits.filter(
+                deposit =>
+                    deposit.transaction_type === "credit" &&
+                    deposit.category === "wallet_deposit" &&
+                    deposit.status === "posted"
+            );
+
+            const table = document.getElementById("paymentsTable");
+            table.innerHTML = "";
+
+            if (!successfulDeposits.length) {
+                showEmpty("paymentsTable", 5);
+                return;
+            }
+
+            successfulDeposits.forEach(payment => {
+                const row = document.createElement("tr");
+
+                addCell(row, payment.payment_reference);
+                addCell(row, formatMoney(payment.amount_kobo));
+                addCell(row, payment.category);
+                addCell(row, payment.status);
+                addCell(row, formatDate(payment.created_at));
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            showError("paymentsTable", 5);
+        }
+    }
+
+    // ========================================
+    // WITHDRAWALS
+    // ========================================
+
+    async function loadWithdrawals() {
+        try {
+            const withdrawals = await getRecords(
+                "withdrawal_requests",
+                "user_id, amount_kobo, status, created_at"
+            );
+
+            const table = document.getElementById("withdrawalsTable");
+            table.innerHTML = "";
+
+            if (!withdrawals.length) {
+                showEmpty("withdrawalsTable", 4);
+                return;
+            }
+
+            withdrawals.forEach(item => {
+                const row = document.createElement("tr");
+
+                addCell(row, item.user_id);
+                addCell(row, formatMoney(item.amount_kobo));
+                addCell(row, item.status);
+                addCell(row, formatDate(item.created_at));
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            showError("withdrawalsTable", 4);
+        }
+    }
+
+    // ========================================
+    // WALLET TRANSACTIONS
+    // ========================================
+
+    async function loadTransactions() {
+        try {
+            const transactions = await getRecords(
+                "wallet_transactions",
+                "user_id, transaction_type, category, amount_kobo, payment_reference, status, created_at"
+            );
+
+            const table = document.getElementById("transactionsTable");
+            table.innerHTML = "";
+
+            if (!transactions.length) {
+                showEmpty("transactionsTable", 7);
+                return;
+            }
+
+            transactions.forEach(transaction => {
+                const row = document.createElement("tr");
+
+                addCell(row, transaction.user_id);
+                addCell(row, transaction.transaction_type);
+                addCell(row, transaction.category);
+                addCell(row, formatMoney(transaction.amount_kobo));
+                addCell(row, transaction.payment_reference);
+                addCell(row, transaction.status);
+                addCell(row, formatDate(transaction.created_at));
+
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            console.error(error);
+            showError("transactionsTable", 7);
+        }
+    }
+
+    // ========================================
+    // LOGOUT
+    // ========================================
+
+    document.getElementById("adminLogout")
+        .addEventListener("click", async () => {
+            await supabaseClient.auth.signOut();
+            window.location.href = "../login.html";
+        });
+
+    // ========================================
+    // INITIALIZE DASHBOARD
+    // ========================================
+
+    async function initializeAdminDashboard() {
+        const authorized = await checkAdmin();
+
+        if (!authorized) return;
+
+        await Promise.all([
+            loadStatistics(),
+            loadUsers(),
+            loadJobs(),
+            loadApplications(),
+            loadPayments(),
+            loadWithdrawals(),
+            loadTransactions()
+        ]);
+    }
+
+    initializeAdminDashboard();
+</script>
+<script src="admin-management.js"></script>
+<script>
+    (() => {
+        const themeToggle = document.getElementById("adminThemeToggle");
+
+        function updateThemeToggle() {
+            const isDark = window.getStudentPlugTheme() === "dark";
+            themeToggle.textContent = isDark
+                ? "Switch to Light Mode"
+                : "Switch to Dark Mode";
+            themeToggle.setAttribute("aria-pressed", String(isDark));
+        }
+
+        themeToggle.addEventListener("click", () => {
+            window.toggleStudentPlugTheme();
+            updateThemeToggle();
+        });
+
+        window.addEventListener("studentplug-themechange", updateThemeToggle);
+        updateThemeToggle();
+    })();
+</script>
+
+</body>
+</html>

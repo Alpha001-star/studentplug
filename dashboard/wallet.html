@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Wallet | StudentPlug</title>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f8f6;
+            color: #183528;
+        }
+
+        .wallet-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 250px;
+            background: #103d28;
+            color: white;
+            padding: 30px 22px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 50px;
+        }
+
+        .sidebar-close,
+        .menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #cbd8d0;
+            border-radius: 8px;
+            background: transparent;
+            color: #183528;
+            cursor: pointer;
+        }
+
+        .sidebar-close {
+            border-color: rgba(255, 255, 255, 0.45);
+            color: white;
+            width: 38px;
+            height: 38px;
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .logo span {
+            color: #56d98b;
+        }
+
+        .menu-label {
+            font-size: 11px;
+            color: #a7c4b3;
+            margin-bottom: 18px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sidebar nav a,
+        .sidebar-bottom a {
+            text-decoration: none;
+            color: #d5e8dc;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: block;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #159447;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .sidebar-bottom p {
+            font-size: 11px;
+            color: #a7c4b3;
+            margin-top: 20px;
+        }
+
+        /* MAIN */
+        .main-content {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            padding: 40px 5%;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .menu-toggle {
+            width: 42px;
+            height: 42px;
+            flex: 0 0 auto;
+        }
+
+        .menu-toggle span,
+        .menu-toggle span::before,
+        .menu-toggle span::after {
+            display: block;
+            width: 19px;
+            height: 2px;
+            border-radius: 2px;
+            background: #183528;
+        }
+
+        .menu-toggle span {
+            position: relative;
+        }
+
+        .menu-toggle span::before,
+        .menu-toggle span::after {
+            content: "";
+            position: absolute;
+            left: 0;
+        }
+
+        .menu-toggle span::before { top: -6px; }
+        .menu-toggle span::after { top: 6px; }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 53, 40, 0.55);
+            z-index: 998;
+        }
+
+        .sidebar-overlay.show {
+            display: block;
+        }
+
+        .topbar h1 {
+            font-size: 25px;
+        }
+
+        .topbar p {
+            font-size: 13px;
+            color: #819188;
+            margin-top: 8px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            background: #159447;
+            border-radius: 50%;
+            color: white;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+            overflow: hidden;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* BALANCE */
+        .balance-card {
+            background: #103d28;
+            color: white;
+            padding: 40px;
+            border-radius: 17px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .balance-card span {
+            color: #8de4ac;
+            font-size: 11px;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        .balance-card h2 {
+            font-size: 38px;
+            margin: 15px 0;
+        }
+
+        .balance-card p {
+            color: #c2dfce;
+            font-size: 13px;
+        }
+
+        .balance-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .balance-actions button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #depositBtn {
+            background: #159447;
+            color: white;
+        }
+
+        #depositBtn:hover {
+            background: #127c3b;
+        }
+
+        #withdrawBtn {
+            background: white;
+            color: #103d28;
+        }
+
+        #withdrawBtn:hover {
+            background: #e8f7ed;
+        }
+
+        /* STATS */
+        .wallet-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e8eee9;
+        }
+
+        .stat-card span {
+            color: #819188;
+            font-size: 13px;
+        }
+
+        .stat-card h2 {
+            font-size: 24px;
+            color: #159447;
+            margin-top: 15px;
+        }
+
+        /* TRANSACTIONS */
+        .transactions-section {
+            background: white;
+            border: 1px solid #e8eee9;
+            border-radius: 13px;
+            padding: 25px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .section-heading h2 {
+            font-size: 19px;
+        }
+
+        .section-heading p {
+            color: #819188;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        .section-heading button {
+            background: #e8f7ed;
+            color: #159447;
+            padding: 11px 17px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .section-heading button:hover {
+            background: #d5f0de;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th,
+        td {
+            padding: 18px;
+            border-bottom: 1px solid #edf1ee;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            color: #819188;
+            background: #f9fbf9;
+        }
+
+        td {
+            color: #53665b;
+        }
+
+        .credit {
+            color: #159447;
+            font-weight: bold;
+        }
+
+        .debit {
+            color: #d93025;
+            font-weight: bold;
+        }
+
+        .status {
+            padding: 7px 10px;
+            border-radius: 20px;
+            background: #e8f7ed;
+            color: #159447;
+            font-size: 11px;
+            text-transform: capitalize;
+        }
+
+        /* MODALS */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #00000075;
+            z-index: 1000;
+            padding: 20px;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            border-radius: 13px;
+            position: relative;
+            margin: auto;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 10px;
+        }
+
+        .modal-content > p {
+            color: #819188;
+            font-size: 13px;
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 18px;
+            top: 12px;
+            font-size: 27px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            color: #819188;
+        }
+
+        .modal-content label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 17px 0 8px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #dce6df;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        .modal-content input:focus {
+            border-color: #159447;
+        }
+
+        .modal-content form button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 22px;
+            border: none;
+            background: #159447;
+            color: white;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .modal-content form button:disabled {
+            opacity: .6;
+        }
+
+        #depositMessage,
+        #withdrawMessage {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #d93025;
+        }
+
+        /* RESPONSIVE */
+        @media(max-width: 850px) {
+            .sidebar {
+                left: -270px;
+                top: 0;
+                bottom: 0;
+                width: 250px;
+                height: 100vh;
+                overflow-y: auto;
+                z-index: 999;
+                padding: 25px 22px;
+                transition: left 0.25s ease;
+                box-shadow: 4px 0 24px rgba(24, 53, 40, 0.2);
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar-close,
+            .menu-toggle {
+                display: inline-flex;
+            }
+
+            .logo {
+                margin-bottom: 40px;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 25px 4%;
+            }
+        }
+
+        @media(max-width: 600px) {
+            .balance-card {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 28px;
+            }
+
+            .balance-card h2 {
+                font-size: 30px;
+            }
+
+            .balance-actions {
+                width: 100%;
+            }
+
+            .balance-actions button {
+                flex: 1;
+            }
+
+            .wallet-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="wallet-layout">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span>Student</span>Plug
+            </div>
+            <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <p class="menu-label">MENU</p>
+
+        <nav>
+            <a href="index.html">Overview</a>
+            <a href="jobs.html">Find Jobs</a>
+            <a href="services.html">Services Marketplace</a>
+            <a href="wallet.html" class="active">My Wallet</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="#" id="logoutBtn">Log Out</a>
+            <p>Your Campus. Your Skills. Your Money.</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu">
+                    <span aria-hidden="true"></span>
+                </button>
+                <div>
+                    <h1>My Wallet</h1>
+                    <p>Manage your earnings and transactions.</p>
+                </div>
+            </div>
+
+            <div class="user-avatar" id="userAvatar">S</div>
+        </header>
+
+        <!-- BALANCE CARD -->
+        <section class="balance-card">
+            <div>
+                <span>AVAILABLE BALANCE</span>
+                <h2 id="availableBalance">₦0.00</h2>
+                <p>Money available for withdrawal</p>
+            </div>
+
+            <div class="balance-actions">
+                <button id="depositBtn">+ Add Money</button>
+                <button id="withdrawBtn">Withdraw</button>
+            </div>
+        </section>
+
+        <!-- WALLET STATISTICS -->
+        <section class="wallet-stats">
+            <div class="stat-card">
+                <span>Total Earnings</span>
+                <h2 id="totalEarnings">₦0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Total Withdrawals</span>
+                <h2 id="totalWithdrawals">₦0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Pending Withdrawals</span>
+                <h2 id="pendingWithdrawals">₦0</h2>
+            </div>
+        </section>
+
+        <!-- TRANSACTION HISTORY -->
+        <section class="transactions-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Transaction History</h2>
+                    <p>Track your wallet activities.</p>
+                </div>
+
+                <button id="refreshWalletBtn">Refresh</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="transactionsTable">
+                        <tr>
+                            <td colspan="5">Loading transactions...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+<script src="account-avatar.js"></script>
+
+<!-- DEPOSIT MODAL -->
+<div class="modal" id="depositModal">
+    <div class="modal-content">
+        <button class="close-modal" data-close="depositModal">&times;</button>
+
+        <h2>Add Money</h2>
+        <p>Test mode only: enter the amount to add to your wallet. No live charge will be made.</p>
+
+        <form id="depositForm">
+            <label>Amount (₦)</label>
+            <input
+                type="number"
+                id="depositAmount"
+                min="100"
+                step="100"
+                required
+                placeholder="5000"
+            >
+
+            <button type="submit" id="depositSubmitBtn">
+                Continue to Payment
+            </button>
+
+            <p id="depositMessage"></p>
+        </form>
+    </div>
+</div>
+
+<!-- WITHDRAWAL MODAL -->
+<div class="modal" id="withdrawModal">
+    <div class="modal-content">
+        <button class="close-modal" data-close="withdrawModal">&times;</button>
+
+        <h2>Withdraw Money</h2>
+        <p>Enter your bank details to request a withdrawal.</p>
+
+        <form id="withdrawForm">
+            <label>Amount (₦)</label>
+            <input
+                type="number"
+                id="withdrawAmount"
+                min="1000"
+                step="100"
+                required
+                placeholder="5000"
+            >
+
+            <label>Bank Name</label>
+            <input
+                type="text"
+                id="bankName"
+                required
+                placeholder="e.g. Access Bank"
+            >
+
+            <label>Account Number</label>
+            <input
+                type="text"
+                id="accountNumber"
+                required
+                maxlength="10"
+                inputmode="numeric"
+                placeholder="0123456789"
+            >
+
+            <label>Account Name</label>
+            <input
+                type="text"
+                id="accountName"
+                required
+                placeholder="Account holder's name"
+            >
+
+            <button type="submit" id="withdrawSubmitBtn">
+                Submit Withdrawal Request
+            </button>
+
+            <p id="withdrawMessage"></p>
+        </form>
+    </div>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let currentUser = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const sidebar = document.getElementById("sidebar");
+        const sidebarOverlay = document.getElementById("sidebarOverlay");
+        const menuToggle = document.getElementById("menuToggle");
+        const sidebarClose = document.getElementById("sidebarClose");
+        const mobileMenu = window.matchMedia("(max-width: 850px)");
+
+        function closeSidebar() {
+            sidebar.classList.remove("open");
+            sidebarOverlay.classList.remove("show");
+            sidebar.setAttribute("aria-hidden", String(mobileMenu.matches));
+            menuToggle.setAttribute("aria-expanded", "false");
+            menuToggle.setAttribute("aria-label", "Open navigation menu");
+        }
+
+        function updateSidebarForViewport() {
+            if (!mobileMenu.matches) {
+                sidebar.classList.remove("open");
+                sidebarOverlay.classList.remove("show");
+                sidebar.setAttribute("aria-hidden", "false");
+                menuToggle.setAttribute("aria-expanded", "false");
+            } else {
+                sidebar.setAttribute("aria-hidden", String(!sidebar.classList.contains("open")));
+            }
+        }
+
+        menuToggle.addEventListener("click", () => {
+            const isOpen = sidebar.classList.toggle("open");
+            sidebarOverlay.classList.toggle("show", isOpen);
+            sidebar.setAttribute("aria-hidden", String(!isOpen));
+            menuToggle.setAttribute("aria-expanded", String(isOpen));
+            menuToggle.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+        });
+        sidebarClose.addEventListener("click", closeSidebar);
+        sidebarOverlay.addEventListener("click", closeSidebar);
+        sidebar.querySelectorAll("nav a").forEach(link => link.addEventListener("click", closeSidebar));
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeSidebar();
+        });
+        mobileMenu.addEventListener("change", updateSidebarForViewport);
+        updateSidebarForViewport();
+
+        if (!supabaseClient) {
+            showWalletMessage("Unable to connect to Supabase. Check your internet connection and reload.");
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error) {
+            console.error("Session error:", error);
+            showWalletMessage(`Unable to verify your session: ${error.message}`);
+            return;
+        }
+
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        currentUser = data.session.user;
+
+        const accountName = currentUser.user_metadata?.full_name || currentUser.email || "Student";
+        const avatar = document.getElementById("userAvatar");
+        window.setAccountAvatar(avatar, null, accountName);
+
+        const { data: accountProfile, error: accountProfileError } = await supabaseClient
+            .from("profiles")
+            .select("profile_image_url")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (accountProfileError) {
+            console.error("Unable to load your profile picture:", accountProfileError);
+        } else {
+            window.setAccountAvatar(
+                avatar,
+                accountProfile?.profile_image_url,
+                accountName,
+                `${accountName}'s profile picture`
+            );
+        }
+
+        setupWalletEvents();
+
+        await loadWallet();
+        await verifyPaystackReturn();
+    });
+
+    function setupWalletEvents() {
+        document.getElementById("depositBtn")
+            .addEventListener("click", () => {
+                openModal("depositModal");
+            });
+
+        document.getElementById("withdrawBtn")
+            .addEventListener("click", () => {
+                openModal("withdrawModal");
+            });
+
+        document.querySelectorAll("[data-close]").forEach(button => {
+            button.addEventListener("click", () => {
+                closeModal(button.dataset.close);
+            });
+        });
+
+        document.querySelectorAll(".modal").forEach(modal => {
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) {
+                    closeModal(modal.id);
+                }
+            });
+        });
+
+        document.getElementById("refreshWalletBtn")
+            .addEventListener("click", loadWallet);
+
+        document.getElementById("depositForm")
+            .addEventListener("submit", handleDeposit);
+
+        document.getElementById("withdrawForm")
+            .addEventListener("submit", handleWithdrawal);
+
+        document.getElementById("logoutBtn")
+            .addEventListener("click", logout);
+    }
+
+    // ======================================
+    // LOAD WALLET
+    // ======================================
+    async function loadWallet() {
+        const table = document.getElementById("transactionsTable");
+
+        table.innerHTML =
+            '<tr><td colspan="5">Loading transactions...</td></tr>';
+
+        try {
+            const { data: transactions, error } = await supabaseClient
+                .from("wallet_transactions")
+                .select("*")
+                .eq("user_id", currentUser.id)
+                .order("created_at", { ascending: false });
+
+            if (error) throw error;
+
+            const records = transactions || [];
+
+            let availableBalance = 0;
+            let totalEarnings = 0;
+            let totalWithdrawals = 0;
+
+            records.forEach(transaction => {
+                if (transaction.status !== "posted") return;
+
+                const amount = Number(transaction.amount_kobo);
+
+                if (transaction.transaction_type === "credit") {
+                    availableBalance += amount;
+                } else {
+                    availableBalance -= amount;
+                }
+
+                if (
+                    transaction.transaction_type === "credit" &&
+                    transaction.category === "service_payment"
+                ) {
+                    totalEarnings += amount;
+                }
+
+                if (
+                    transaction.transaction_type === "debit" &&
+                    transaction.category === "withdrawal"
+                ) {
+                    totalWithdrawals += amount;
+                }
+            });
+
+            document.getElementById("availableBalance").textContent =
+                formatMoney(availableBalance / 100);
+
+            document.getElementById("totalEarnings").textContent =
+                formatMoney(totalEarnings / 100);
+
+            document.getElementById("totalWithdrawals").textContent =
+                formatMoney(totalWithdrawals / 100);
+
+            // Pending withdrawals
+            const { data: withdrawals, error: withdrawalError } =
+                await supabaseClient
+                    .from("withdrawal_requests")
+                    .select("amount_kobo")
+                    .eq("user_id", currentUser.id)
+                    .in("status", ["pending", "processing"]);
+
+            if (withdrawalError) throw withdrawalError;
+
+            const pendingTotal = (withdrawals || []).reduce(
+                (sum, item) => sum + Number(item.amount_kobo),
+                0
+            );
+
+            document.getElementById("pendingWithdrawals").textContent =
+                formatMoney(pendingTotal / 100);
+
+            displayTransactions(records);
+
+        } catch (error) {
+            console.error("Wallet error:", error);
+            showWalletMessage(`Unable to load wallet information: ${error.message}`);
+        }
+    }
+
+    function showWalletMessage(message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = message;
+        row.appendChild(cell);
+        document.getElementById("transactionsTable").replaceChildren(row);
+    }
+
+    // ======================================
+    // DISPLAY TRANSACTIONS
+    // ======================================
+    function displayTransactions(transactions) {
+        const table = document.getElementById("transactionsTable");
+        table.innerHTML = "";
+
+        if (!transactions.length) {
+            table.innerHTML =
+                '<tr><td colspan="5">No transactions yet.</td></tr>';
+            return;
+        }
+
+        transactions.forEach(transaction => {
+            const row = document.createElement("tr");
+
+            const description = document.createElement("td");
+            description.textContent =
+                transaction.description || transaction.category;
+
+            const type = document.createElement("td");
+            type.textContent = transaction.category.replace("_", " ");
+
+            const amount = document.createElement("td");
+            const isCredit = transaction.transaction_type === "credit";
+            amount.className = isCredit ? "credit" : "debit";
+            amount.textContent =
+                `${isCredit ? "+" : "-"}${formatMoney(
+                    Number(transaction.amount_kobo) / 100
+                )}`;
+
+            const status = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "status";
+            badge.textContent = transaction.status;
+            status.appendChild(badge);
+
+            const date = document.createElement("td");
+            date.textContent =
+                new Date(transaction.created_at).toLocaleDateString("en-NG");
+
+            row.append(description, type, amount, status, date);
+            table.appendChild(row);
+        });
+    }
+
+    async function verifyPaystackReturn() {
+        const params = new URLSearchParams(window.location.search);
+        const reference = params.get("reference") || params.get("trxref");
+        if (!reference) return;
+
+        const message = document.getElementById("depositMessage");
+        message.style.color = "#159447";
+        message.textContent = "Verifying your Paystack payment...";
+        openModal("depositModal");
+
+        try {
+            const { data, error } = await supabaseClient.functions.invoke("initialize-payment", {
+                body: { action: "verify", reference }
+            });
+            if (error) throw new Error(await getFunctionErrorMessage(error));
+            if (data?.status !== "success") {
+                throw new Error("Paystack has not confirmed this payment.");
+            }
+
+            message.textContent = data.already_credited
+                ? "This payment was already added to your wallet."
+                : "Payment confirmed and added to your wallet.";
+            await loadWallet();
+
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("reference");
+            cleanUrl.searchParams.delete("trxref");
+            window.history.replaceState({}, "", cleanUrl.toString());
+        } catch (error) {
+            console.error("Paystack verification error:", error);
+            message.style.color = "#d93025";
+            message.textContent = error.message || "Unable to verify this payment. Please try again.";
+        }
+    }
+
+    // ======================================
+    // DEPOSIT
+    // ======================================
+    async function handleDeposit(event) {
+        event.preventDefault();
+
+        const amount = Number(
+            document.getElementById("depositAmount").value
+        );
+
+        const message = document.getElementById("depositMessage");
+        const submitButton = document.getElementById("depositSubmitBtn");
+        message.style.color = "#d93025";
+
+        if (!Number.isFinite(amount) || amount < 100) {
+            message.textContent = "Minimum deposit is ₦100.";
+            return;
+        }
+
+        const amountKobo = amount * 100;
+        if (!Number.isSafeInteger(amountKobo)) {
+            message.textContent = "Enter a valid deposit amount.";
+            return;
+        }
+
+        const callbackUrl = new URL(window.location.href);
+        if (!["http:", "https:"].includes(callbackUrl.protocol)) {
+            message.textContent = "Open this page through a local or hosted web server before paying.";
+            return;
+        }
+        callbackUrl.search = "";
+        callbackUrl.hash = "";
+
+        try {
+            submitButton.disabled = true;
+            message.style.color = "#159447";
+            message.textContent = "Connecting to Paystack...";
+
+            const { data, error } = await supabaseClient.functions.invoke("initialize-payment", {
+                body: {
+                    action: "initialize",
+                    amount_kobo: amountKobo,
+                    callback_url: callbackUrl.toString()
+                }
+            });
+            if (error) throw new Error(await getFunctionErrorMessage(error));
+            if (!data?.authorization_url) {
+                throw new Error("Paystack did not return a checkout link.");
+            }
+
+            window.location.assign(data.authorization_url);
+        } catch (error) {
+            console.error("Paystack initialization error:", error);
+            message.style.color = "#d93025";
+            message.textContent = error.message || "Unable to start your payment. Please try again.";
+        } finally {
+            submitButton.disabled = false;
+        }
+    }
+
+    // ======================================
+    // WITHDRAWAL PLACEHOLDER
+    // ======================================
+    async function handleWithdrawal(event) {
+        event.preventDefault();
+
+        const amount = Number(
+            document.getElementById("withdrawAmount").value
+        );
+
+        const bankName = document.getElementById("bankName").value.trim();
+        const accountNumber = document
+            .getElementById("accountNumber").value.trim();
+        const accountName = document.getElementById("accountName").value.trim();
+
+        const message = document.getElementById("withdrawMessage");
+        message.style.color = "#d93025";
+
+        if (!Number.isFinite(amount) || amount < 1000) {
+            message.textContent = "Minimum withdrawal request is ₦1,000.";
+            return;
+        }
+
+        if (!/^\d{10}$/.test(accountNumber)) {
+            message.textContent = "Enter a valid 10-digit account number.";
+            return;
+        }
+
+        if (!bankName || !accountName) {
+            message.textContent = "Complete all bank details.";
+            return;
+        }
+
+        message.style.color = "#159447";
+        message.textContent =
+            "Withdrawal processing will be enabled after secure payment integration.";
+    }
+
+    // ======================================
+    // HELPERS
+    // ======================================
+    async function getFunctionErrorMessage(error) {
+        if (error?.context instanceof Response) {
+            try {
+                const result = await error.context.clone().json();
+                if (typeof result.error === "string") return result.error;
+            } catch {
+                return error.message || "Payment request failed.";
+            }
+        }
+        return error?.message || "Payment request failed.";
+    }
+
+    function formatMoney(amount) {
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            minimumFractionDigits: 2
+        }).format(amount);
+    }
+
+    function openModal(id) {
+        document.getElementById(id).style.display = "flex";
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = "none";
+    }
+
+    async function logout(event) {
+        event.preventDefault();
+        await supabaseClient.auth.signOut();
+        window.location.href = "../login.html";
+    }
+</script>
+
+</body>
+</html>

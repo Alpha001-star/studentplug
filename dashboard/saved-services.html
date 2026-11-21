@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Services | StudentPlug</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f8f6;
+            color: #173b28;
+            font-family: Arial, sans-serif;
+        }
+
+        main {
+            width: min(1120px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 32px 0;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+        }
+
+        header p {
+            margin: 0;
+            color: #718076;
+            font-size: 14px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            padding: 9px 13px;
+            margin-bottom: 18px;
+            border: 1px solid #dfe8e1;
+            border-radius: 8px;
+            background: #edf8f0;
+            color: #0b5f4d;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .back-link:hover {
+            background: #e2f3e7;
+            border-color: #b8d9c2;
+        }
+
+        .browse-btn {
+            padding: 13px 18px;
+            border-radius: 8px;
+            background: #159447;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .saved-section {
+            padding: 25px;
+            border: 1px solid #e7eee8;
+            border-radius: 12px;
+            background: white;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .section-heading span {
+            color: #159447;
+            font-size: 12px;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        nav a,
+        .service-card a {
+            border-radius: 7px;
+            background: #159447;
+            color: white;
+            padding: 11px 15px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        nav a.secondary,
+        .service-card a.secondary {
+            background: #edf8f0;
+            color: #159447;
+        }
+
+        #savedServicesMessage {
+            margin: 0 0 18px;
+            padding: 14px 16px;
+            border: 1px solid #dce5df;
+            border-radius: 9px;
+            background: white;
+            color: #52635a;
+        }
+
+        #savedServicesMessage.error {
+            border-color: #f1c7c7;
+            background: #fff7f7;
+            color: #a32020;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .service-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            min-height: 0;
+            padding: 0;
+            overflow: hidden;
+            border: 1px solid #e5ece6;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .service-card-top {
+            display: grid;
+            min-height: 90px;
+            padding: 20px;
+            place-items: center;
+            background: #edf8f0;
+            color: #159447;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .service-card-content {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 10px;
+            padding: 18px;
+        }
+
+        .service-card h2 {
+            margin: 0;
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .service-card p {
+            margin: 0;
+            color: #718076;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .service-category {
+            color: #159447 !important;
+            font-size: 11px !important;
+            font-weight: bold;
+        }
+
+        .service-price {
+            margin-top: auto !important;
+            color: #159447 !important;
+            font-size: 19px !important;
+            font-weight: bold;
+        }
+
+        .service-actions {
+            display: flex;
+            margin-top: 5px;
+            gap: 9px;
+        }
+
+        .service-actions a,
+        .remove-service {
+            flex: 1;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+            padding: 11px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .service-actions a {
+            background: #159447;
+            color: white;
+            text-decoration: none;
+        }
+
+        .service-actions .view-details-btn {
+            display: block;
+            flex: 1;
+            padding: 11px;
+            border-radius: 7px;
+            background: #159447;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .remove-service {
+            background: #fff3f1;
+            color: #a32020;
+        }
+
+        .unavailable {
+            color: #a32020 !important;
+            font-weight: bold;
+        }
+
+        .empty-state {
+            padding: 32px;
+            border: 1px dashed #cbd8d0;
+            border-radius: 12px;
+            background: white;
+            color: #718076;
+            text-align: center;
+        }
+
+        .empty-state a {
+            color: #159447;
+            font-weight: bold;
+        }
+
+        @media (max-width: 800px) {
+            .service-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 560px) {
+            header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .saved-section {
+                padding: 15px;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <a href="marketplace.html" class="back-link">← Back to Marketplace</a>
+            <h1>Saved Services</h1>
+            <p>Your favourite services, all in one place.</p>
+        </div>
+        <a href="marketplace.html" class="browse-btn">Explore Marketplace</a>
+    </header>
+
+    <section class="saved-section">
+        <div class="section-heading">
+            <h2>Your Collection</h2>
+            <span id="savedCount">0 saved services</span>
+        </div>
+        <p id="savedServicesMessage" role="status" aria-live="polite">Loading saved services...</p>
+        <section id="savedContainer" class="service-grid" aria-live="polite"></section>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="saved-services.js"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let savedServicesController = null;
+    let savedServicesById = new Map();
+
+    function setMessage(message, isError) {
+        const element = document.getElementById("savedServicesMessage");
+        element.textContent = message;
+        element.classList.toggle("error", Boolean(isError));
+        element.hidden = !message;
+    }
+
+    async function initializeSavedServices() {
+        const grid = document.getElementById("savedContainer");
+        if (!supabaseClient) {
+            setMessage("Unable to connect to Supabase. Refresh and try again.", true);
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            setMessage(`Unable to verify your sign-in: ${error.message}`, true);
+            return;
+        }
+
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        savedServicesController = window.createSavedServicesController(
+            supabaseClient,
+            data.session.user.id
+        );
+
+        try {
+            await savedServicesController.load();
+            await loadSavedServices();
+        } catch (loadError) {
+            setMessage(`Unable to load saved services: ${loadError.message}`, true);
+            grid.replaceChildren();
+        }
+    }
+
+    async function loadSavedServices() {
+        const grid = document.getElementById("savedContainer");
+        const savedIds = savedServicesController.getIds();
+        if (!savedIds.length) {
+            savedServicesById = new Map();
+            setMessage("", false);
+            renderSavedServices();
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("services")
+            .select("id, seller_id, title, category, description, price, status")
+            .in("id", savedIds)
+            .eq("status", "active");
+
+        if (error) throw error;
+
+        savedServicesById = new Map((data || []).map(service => [service.id, service]));
+
+        const sellerIds = [...new Set(
+            [...savedServicesById.values()].map(service => service.seller_id)
+        )];
+        if (sellerIds.length) {
+            const { data: sellers, error: sellerError } = await supabaseClient
+                .from("service_seller_profiles")
+                .select("id, full_name")
+                .in("id", sellerIds);
+            if (sellerError) throw sellerError;
+
+            const sellerNames = new Map(
+                (sellers || []).map(seller => [seller.id, seller.full_name || "Student Seller"])
+            );
+            savedServicesById.forEach(service => {
+                service.seller_name = sellerNames.get(service.seller_id) || "Student Seller";
+            });
+        }
+
+        setMessage("", false);
+        renderSavedServices();
+    }
+
+    function renderSavedServices() {
+        const grid = document.getElementById("savedContainer");
+        grid.replaceChildren();
+
+        const savedIds = savedServicesController.getIds();
+        document.getElementById("savedCount").textContent =
+            `${savedIds.length} saved service${savedIds.length === 1 ? "" : "s"}`;
+
+        if (!savedIds.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.append("You have not saved any services yet. ");
+            const browseLink = document.createElement("a");
+            browseLink.href = "marketplace.html";
+            browseLink.textContent = "Explore the marketplace";
+            empty.appendChild(browseLink);
+            grid.appendChild(empty);
+            return;
+        }
+
+        savedIds.forEach(serviceId => {
+            const service = savedServicesById.get(serviceId);
+            const card = document.createElement("article");
+            card.className = "service-card";
+
+            if (service) {
+                const top = document.createElement("div");
+                top.className = "service-card-top";
+                top.textContent = service.category
+                    .split(" ")
+                    .map(word => word[0])
+                    .join("")
+                    .slice(0, 3)
+                    .toUpperCase();
+
+                const content = document.createElement("div");
+                content.className = "service-card-content";
+
+                const category = document.createElement("p");
+                category.className = "service-category";
+                category.textContent = service.category;
+
+                const title = document.createElement("h2");
+                title.textContent = service.title;
+
+                const seller = document.createElement("p");
+                seller.textContent = `Offered by ${service.seller_name || "Student Seller"}`;
+
+                const description = document.createElement("p");
+                description.className = "service-description";
+                description.textContent = service.description.length > 150
+                    ? `${service.description.slice(0, 150)}...`
+                    : service.description;
+
+                const price = document.createElement("p");
+                price.className = "service-price";
+                price.textContent = new Intl.NumberFormat("en-NG", {
+                    style: "currency",
+                    currency: "NGN",
+                    maximumFractionDigits: 0
+                }).format(service.price);
+
+                content.append(category, title, seller, description, price);
+                card.append(top, content);
+            } else {
+                const top = document.createElement("div");
+                top.className = "service-card-top";
+                top.textContent = "—";
+                const content = document.createElement("div");
+                content.className = "service-card-content";
+                const title = document.createElement("h2");
+                title.textContent = "Saved service";
+                const unavailable = document.createElement("p");
+                unavailable.className = "unavailable";
+                unavailable.textContent = "This service is no longer available.";
+                content.append(title, unavailable);
+                card.append(top, content);
+            }
+
+            const actions = document.createElement("div");
+            actions.className = "service-actions";
+
+            if (service) {
+                const browseLink = document.createElement("a");
+                browseLink.href = `services.html?service=${encodeURIComponent(service.id)}`;
+                browseLink.className = "view-details-btn";
+                browseLink.textContent = "View Details";
+                actions.appendChild(browseLink);
+            }
+
+            const removeButton = document.createElement("button");
+            removeButton.className = "remove-service";
+            removeButton.type = "button";
+            removeButton.textContent = "Remove";
+            removeButton.addEventListener("click", () => removeSavedService(serviceId, removeButton));
+            actions.appendChild(removeButton);
+
+            card.querySelector(".service-card-content").appendChild(actions);
+            grid.appendChild(card);
+        });
+    }
+
+    async function removeSavedService(serviceId, button) {
+        if (!window.confirm("Remove this service from your saved list?")) return;
+
+        button.disabled = true;
+        try {
+            await savedServicesController.remove(serviceId);
+            await loadSavedServices();
+        } catch (error) {
+            setMessage(`Unable to remove saved service: ${error.message}`, true);
+            button.disabled = false;
+        }
+    }
+
+    initializeSavedServices().catch(error => {
+        console.error("Unable to initialize saved services:", error);
+        setMessage(`Unable to load saved services: ${error.message}`, true);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; font-family: Arial, sans-serif; color: #183b29; }
+        .users-container { max-width: 1450px; margin: 35px auto; padding: 20px; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .page-header p, .stat-card span, .section-heading p { color: #849087; }
+        .page-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .users-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 25px; }
+        .stat-card, .users-card { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .stat-card { padding: 23px; }
+        .stat-card span { font-size: 13px; }
+        .stat-card h2 { color: #159447; font-size: 30px; }
+        .users-card { padding: 25px; }
+        .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .section-heading button { background: #159447; color: white; border: none; padding: 12px 17px; border-radius: 7px; cursor: pointer; }
+        .user-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin: 25px 0; }
+        .user-filters input, .user-filters select { padding: 13px; border: 1px solid #dce5df; border-radius: 7px; outline: none; width: 100%; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; min-width: 900px; border-collapse: collapse; }
+        th, td { padding: 16px 12px; border-bottom: 1px solid #edf1ee; text-align: left; font-size: 13px; }
+        th { background: #f8faf8; color: #758178; }
+        .user-name { font-weight: bold; }
+        .user-role { text-transform: capitalize; }
+        .account-badge { padding: 7px 11px; border-radius: 20px; font-size: 11px; display: inline-block; }
+        .account-badge.active { background: #e1f5e7; color: #159447; }
+        .account-badge.suspended { background: #ffe5e5; color: #c83232; }
+        .view-user-button { background: #103d28; color: white; padding: 9px 13px; border: none; border-radius: 5px; cursor: pointer; }
+        .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; justify-content: center; align-items: center; padding: 20px; z-index: 1000; }
+        .modal[hidden] { display: none; }
+        .modal-content { background: white; width: 100%; max-width: 520px; padding: 30px; border-radius: 13px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-close { position: absolute; right: 20px; top: 15px; border: none; background: none; font-size: 27px; cursor: pointer; }
+        .detail-row { padding: 13px 0; border-bottom: 1px solid #edf1ee; }
+        .detail-row span { display: block; color: #849087; font-size: 12px; margin-bottom: 6px; }
+        .detail-row strong { overflow-wrap: anywhere; }
+        .account-actions { display: flex; gap: 12px; margin-top: 25px; }
+        .account-actions button { flex: 1; padding: 12px; border: none; border-radius: 7px; color: white; cursor: pointer; }
+        .danger-button { background: #d83d3d; }
+        .success-button { background: #159447; }
+        #userActionMessage { font-size: 13px; }
+        @media(max-width: 800px) {
+            .users-stats { grid-template-columns: repeat(2, 1fr); }
+            .user-filters { grid-template-columns: 1fr; }
+            .page-header, .section-heading { align-items: flex-start; flex-direction: column; }
+        }
+        @media(max-width: 450px) {
+            .users-container { padding: 12px; }
+            .users-card { padding: 15px; }
+            .stat-card { padding: 15px; }
+            .account-actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<main class="users-container">
+    <header class="page-header">
+        <div><h1>User Management</h1><p>Manage students, employers and platform accounts.</p></div>
+        <a href="index.html">&#8592; Admin Dashboard</a>
+    </header>
+    <section class="users-stats">
+        <div class="stat-card"><span>Total Accounts</span><h2 id="totalUsers">0</h2></div>
+        <div class="stat-card"><span>Students</span><h2 id="totalStudents">0</h2></div>
+        <div class="stat-card"><span>Employers</span><h2 id="totalEmployers">0</h2></div>
+        <div class="stat-card"><span>Suspended Accounts</span><h2 id="suspendedUsers">0</h2></div>
+    </section>
+    <section class="users-card">
+        <div class="section-heading">
+            <div><h2>Platform Users</h2><p>View and manage registered accounts.</p></div>
+            <button id="refreshUsers">Refresh</button>
+        </div>
+        <div class="user-filters">
+            <input type="search" id="userSearch" placeholder="Search name or email...">
+            <select id="roleFilter">
+                <option value="all">All Account Types</option>
+                <option value="student">Students</option>
+                <option value="employer">Employers</option>
+                <option value="admin">Administrators</option>
+            </select>
+            <select id="statusFilter">
+                <option value="all">All Account Statuses</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+            </select>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>User</th><th>Email</th><th>Account Type</th><th>Registration Date</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="usersTable"><tr><td colspan="6">Loading users...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+    <div class="modal" id="userModal" hidden>
+        <div class="modal-content">
+            <button class="modal-close" id="closeUserModal">&times;</button>
+            <h2 id="modalUserName">User Details</h2>
+            <div id="userDetails"></div>
+            <div class="account-actions">
+                <button id="suspendUser" class="danger-button">Suspend Account</button>
+                <button id="restoreUser" class="success-button" hidden>Restore Account</button>
+            </div>
+            <p id="userActionMessage"></p>
+        </div>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let platformUsers = [];
+    let selectedUser = null;
+
+    async function initializeUserManagement() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session) { window.location.href = "../login.html"; return; }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            alert("Administrator access required.");
+            window.location.href = "../login.html";
+            return;
+        }
+        await loadPlatformUsers();
+    }
+
+    async function loadPlatformUsers() {
+        const table = document.getElementById("usersTable");
+        table.innerHTML = '<tr><td colspan="6">Loading users...</td></tr>';
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("id,full_name,email,role,university,department,level,company_name,phone,created_at")
+            .order("created_at", { ascending: false })
+            .limit(500);
+        if (error) { table.innerHTML = '<tr><td colspan="6">Unable to load users.</td></tr>'; return; }
+        platformUsers = await Promise.all((data || []).map(async user => {
+            const { data: suspended, error: restrictionError } = await supabaseClient.rpc("is_user_suspended", { p_user_id: user.id });
+            return { ...user, suspended: restrictionError ? null : Boolean(suspended) };
+        }));
+        updateUserStatistics();
+        displayPlatformUsers();
+    }
+
+    function updateUserStatistics() {
+        document.getElementById("totalUsers").textContent = platformUsers.length;
+        document.getElementById("totalStudents").textContent = platformUsers.filter(user => user.role === "student").length;
+        document.getElementById("totalEmployers").textContent = platformUsers.filter(user => user.role === "employer").length;
+        document.getElementById("suspendedUsers").textContent = platformUsers.filter(user => user.suspended === true).length;
+    }
+
+    function displayPlatformUsers() {
+        const table = document.getElementById("usersTable");
+        const search = document.getElementById("userSearch").value.toLowerCase().trim();
+        const role = document.getElementById("roleFilter").value;
+        const status = document.getElementById("statusFilter").value;
+        const filtered = platformUsers.filter(user => {
+            const matchesSearch = (user.full_name || "").toLowerCase().includes(search) || (user.email || "").toLowerCase().includes(search);
+            const matchesRole = role === "all" || user.role === role;
+            const matchesStatus = status === "all" ||
+                (status === "active" && user.suspended === false) ||
+                (status === "suspended" && user.suspended === true);
+            return matchesSearch && matchesRole && matchesStatus;
+        });
+        table.innerHTML = "";
+        if (!filtered.length) { table.innerHTML = '<tr><td colspan="6">No matching accounts found.</td></tr>'; return; }
+        filtered.forEach(user => {
+            const row = document.createElement("tr");
+            const name = document.createElement("td"); name.className = "user-name"; name.textContent = user.full_name || "Unnamed User";
+            const email = document.createElement("td"); email.textContent = user.email || "No email";
+            const roleCell = document.createElement("td"); roleCell.className = "user-role"; roleCell.textContent = user.role;
+            const date = document.createElement("td"); date.textContent = new Date(user.created_at).toLocaleDateString();
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "account-badge " + (user.suspended === true ? "suspended" : "active");
+            badge.textContent = user.suspended === null ? "Unknown" : user.suspended ? "Suspended" : "Active";
+            statusCell.appendChild(badge);
+            const action = document.createElement("td");
+            const button = document.createElement("button"); button.className = "view-user-button"; button.textContent = "View Account";
+            button.addEventListener("click", () => openUserDetails(user.id)); action.appendChild(button);
+            row.append(name, email, roleCell, date, statusCell, action); table.appendChild(row);
+        });
+    }
+
+    function openUserDetails(userId) {
+        selectedUser = platformUsers.find(user => user.id === userId);
+        if (!selectedUser) return;
+        document.getElementById("modalUserName").textContent = selectedUser.full_name || "User Details";
+        const details = document.getElementById("userDetails"); details.innerHTML = "";
+        const fields = [
+            ["Full Name", selectedUser.full_name], ["Email", selectedUser.email], ["Phone", selectedUser.phone],
+            ["Account Type", selectedUser.role], ["University", selectedUser.university], ["Department", selectedUser.department],
+            ["Level", selectedUser.level], ["Company", selectedUser.company_name],
+            ["Registration Date", new Date(selectedUser.created_at).toLocaleString()],
+            ["Account Status", selectedUser.suspended === null ? "Unknown" : selectedUser.suspended ? "Suspended" : "Active"]
+        ];
+        fields.forEach(([label, value]) => {
+            const row = document.createElement("div"); row.className = "detail-row";
+            const title = document.createElement("span"); title.textContent = label;
+            const content = document.createElement("strong"); content.textContent = value || "Not provided";
+            row.append(title, content); details.appendChild(row);
+        });
+        document.getElementById("suspendUser").hidden = selectedUser.suspended !== false || selectedUser.role === "admin";
+        document.getElementById("restoreUser").hidden = selectedUser.suspended !== true;
+        document.getElementById("userActionMessage").textContent = "";
+        document.getElementById("userModal").hidden = false;
+    }
+
+    document.getElementById("suspendUser").addEventListener("click", async function() {
+        if (!selectedUser) return;
+        const reason = prompt("Enter the reason for suspending this account:");
+        if (!reason || !reason.trim()) return;
+        if (!confirm("Suspend " + (selectedUser.full_name || "this user") + "?")) return;
+        this.disabled = true; this.textContent = "Suspending...";
+        const { error } = await supabaseClient.rpc("admin_suspend_user", {
+            p_user_id: selectedUser.id, p_reason: reason.trim(), p_suspended_until: null
+        });
+        this.disabled = false; this.textContent = "Suspend Account";
+        if (error) { alert("Unable to suspend account: " + error.message); return; }
+        alert("Account suspended successfully.");
+        await loadPlatformUsers(); openUserDetails(selectedUser.id);
+    });
+
+    document.getElementById("restoreUser").addEventListener("click", async function() {
+        if (!selectedUser) return;
+        if (!confirm("Restore " + (selectedUser.full_name || "this account") + "?")) return;
+        this.disabled = true; this.textContent = "Restoring...";
+        const { data, error } = await supabaseClient.rpc("admin_restore_user", { p_user_id: selectedUser.id });
+        this.disabled = false; this.textContent = "Restore Account";
+        if (error) { alert("Unable to restore account: " + error.message); return; }
+        if (!data) { alert("This account is not suspended."); return; }
+        alert("Account restored successfully.");
+        await loadPlatformUsers(); openUserDetails(selectedUser.id);
+    });
+
+    document.getElementById("closeUserModal").addEventListener("click", () => {
+        document.getElementById("userModal").hidden = true; selectedUser = null;
+    });
+    document.getElementById("userModal").addEventListener("click", event => {
+        if (event.target.id === "userModal") { document.getElementById("userModal").hidden = true; selectedUser = null; }
+    });
+    document.getElementById("userSearch").addEventListener("input", displayPlatformUsers);
+    document.getElementById("roleFilter").addEventListener("change", displayPlatformUsers);
+    document.getElementById("statusFilter").addEventListener("change", displayPlatformUsers);
+    document.getElementById("refreshUsers").addEventListener("click", loadPlatformUsers);
+    initializeUserManagement();
+</script>
+</body>
+</html>

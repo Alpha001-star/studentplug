@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Profile | StudentPlug</title>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f8f6;
+            color: #183528;
+        }
+
+        .profile-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 250px;
+            background: #103d28;
+            color: white;
+            padding: 30px 22px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 50px;
+        }
+
+        .sidebar-close,
+        .menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #cbd8d0;
+            border-radius: 8px;
+            background: transparent;
+            color: #183528;
+            cursor: pointer;
+        }
+
+        .sidebar-close {
+            border-color: rgba(255, 255, 255, 0.45);
+            color: white;
+            width: 38px;
+            height: 38px;
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .logo span {
+            color: #56d98b;
+        }
+
+        .menu-label {
+            font-size: 11px;
+            color: #a7c4b3;
+            margin-bottom: 18px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sidebar nav a,
+        .sidebar-bottom a {
+            text-decoration: none;
+            color: #d5e8dc;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #159447;
+            color: white;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar-bottom p {
+            font-size: 11px;
+            color: #a7c4b3;
+            line-height: 1.5;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            padding: 35px 5%;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .menu-toggle {
+            width: 42px;
+            height: 42px;
+            flex: 0 0 auto;
+        }
+
+        .menu-toggle span,
+        .menu-toggle span::before,
+        .menu-toggle span::after {
+            display: block;
+            width: 19px;
+            height: 2px;
+            border-radius: 2px;
+            background: #183528;
+        }
+
+        .menu-toggle span {
+            position: relative;
+        }
+
+        .menu-toggle span::before,
+        .menu-toggle span::after {
+            content: "";
+            position: absolute;
+            left: 0;
+        }
+
+        .menu-toggle span::before { top: -6px; }
+        .menu-toggle span::after { top: 6px; }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 53, 40, 0.55);
+            z-index: 998;
+        }
+
+        .sidebar-overlay.show {
+            display: block;
+        }
+
+        .topbar h2 {
+            font-size: 22px;
+        }
+
+        .topbar p {
+            color: #789084;
+            margin-top: 7px;
+            font-size: 13px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #159447;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            overflow: hidden;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* PROFILE HEADING */
+        .profile-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #103d28;
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            gap: 20px;
+        }
+
+        .profile-heading h1 {
+            font-size: 25px;
+            margin-bottom: 10px;
+        }
+
+        .profile-heading p {
+            color: #c5dfd0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 12px;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #e4f7ea;
+            color: #17663a;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .completion-box {
+            background: #ffffff18;
+            padding: 17px 25px;
+            border-radius: 12px;
+            min-width: 145px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .completion-box strong {
+            font-size: 27px;
+            color: #6ce69a;
+        }
+
+        .completion-box span {
+            font-size: 12px;
+            color: #d2e6da;
+        }
+
+        /* PROFILE CARDS */
+        .profile-card {
+            background: white;
+            border: 1px solid #e8eee9;
+            border-radius: 13px;
+            padding: 28px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading {
+            margin-bottom: 25px;
+        }
+
+        .section-heading h2 {
+            font-size: 18px;
+            margin-bottom: 7px;
+        }
+
+        .section-heading p {
+            font-size: 13px;
+            color: #819188;
+        }
+
+        /* PHOTO */
+        .photo-section {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .photo-section img {
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #e2f3e8;
+        }
+
+        .photo-section p,
+        .form-group small {
+            display: block;
+            font-size: 12px;
+            color: #87968e;
+            margin-top: 10px;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            background: #e9f7ee;
+            color: #159447;
+            padding: 11px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* FORMS */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #dce6df;
+            border-radius: 8px;
+            outline: none;
+            font-family: inherit;
+            font-size: 13px;
+            background: white;
+            color: #183528;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: #159447;
+            box-shadow: 0 0 0 3px #15944715;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .form-group input:disabled {
+            background: #f3f6f4;
+            cursor: not-allowed;
+        }
+
+        /* SAVE */
+        .save-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 30px 0;
+            gap: 15px;
+        }
+
+        #saveProfileBtn {
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #saveProfileBtn:hover {
+            background: #103d28;
+        }
+
+        #saveProfileBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #saveMessage {
+            font-size: 13px;
+            color: #159447;
+        }
+
+        /* MOBILE */
+        @media (max-width: 850px) {
+            .sidebar {
+                left: -270px;
+                top: 0;
+                bottom: 0;
+                width: 250px;
+                height: 100vh;
+                overflow-y: auto;
+                z-index: 999;
+                padding: 25px 22px;
+                transition: left 0.25s ease;
+                box-shadow: 4px 0 24px rgba(24, 53, 40, 0.2);
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .sidebar-close,
+            .menu-toggle {
+                display: inline-flex;
+            }
+
+            .logo {
+                margin-bottom: 40px;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 25px 4%;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .profile-heading {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .completion-box {
+                width: 100%;
+            }
+
+            .profile-card {
+                padding: 20px;
+            }
+
+            .topbar h2 {
+                font-size: 18px;
+            }
+
+            .save-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            #saveProfileBtn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="profile-container">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span>Student</span>Plug
+            </div>
+            <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <p class="menu-label">MENU</p>
+
+        <nav>
+            <a href="index.html">Overview</a>
+            <a href="jobs.html">Find Jobs</a>
+            <a href="profile.html" class="active">My Profile</a>
+            <a href="professional-profile.html">Professional Profile</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="#" id="logoutBtn">Log Out</a>
+            <p>Your Campus. Your Skills. Your Money.</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu">
+                    <span aria-hidden="true"></span>
+                </button>
+                <div>
+                    <h2>My Profile</h2>
+                    <p>Build your professional identity on StudentPlug.</p>
+                </div>
+            </div>
+
+            <div class="user-avatar" id="topAvatar">S</div>
+        </header>
+
+        <section class="profile-heading">
+            <div>
+                <h1>Complete Your Profile</h1>
+                <p>
+                    Show employers what you can do.
+                    A complete profile helps you stand out.
+                </p>
+                <span id="profileVerifiedBadge" class="verified-badge" hidden>
+                    ✓ Verified account
+                </span>
+            </div>
+
+            <div class="completion-box">
+                <strong id="completionPercentage">0%</strong>
+                <span>Profile completion</span>
+            </div>
+        </section>
+
+        <form id="profileForm">
+
+            <!-- PROFILE PHOTO -->
+            <section class="profile-card">
+                <div class="section-heading">
+                    <h2>Profile Picture</h2>
+                    <p>Upload a professional picture of yourself.</p>
+                </div>
+
+                <div class="photo-section">
+                    <img
+                        src="https://placehold.co/120x120?text=Photo"
+                        id="profilePreview"
+                        alt="Profile picture"
+                    >
+
+                    <div>
+                        <label for="profilePhoto" class="upload-btn">
+                            Upload Picture
+                        </label>
+                        <input
+                            type="file"
+                            id="profilePhoto"
+                            accept="image/png,image/jpeg,image/webp"
+                            hidden
+                        >
+                        <p>JPG, PNG or WEBP. Maximum 2MB.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PERSONAL INFORMATION -->
+            <section class="profile-card">
+                <div class="section-heading">
+                    <h2>Personal Information</h2>
+                    <p>Tell us a little about yourself.</p>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input
+                            type="text"
+                            id="fullName"
+                            required
+                            placeholder="Enter your full name"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            disabled
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input
+                            type="tel"
+                            id="phone"
+                            placeholder="Enter phone number"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>University / Institution</label>
+                        <input
+                            type="text"
+                            id="university"
+                            placeholder="Your institution"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>Department</label>
+                        <input
+                            type="text"
+                            id="department"
+                            placeholder="Your department"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>Academic Level</label>
+                        <select id="level">
+                            <option value="">Select level</option>
+                            <option value="100 Level">100 Level</option>
+                            <option value="200 Level">200 Level</option>
+                            <option value="300 Level">300 Level</option>
+                            <option value="400 Level">400 Level</option>
+                            <option value="500 Level">500 Level</option>
+                            <option value="Graduate">Graduate</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ABOUT ME -->
+            <section class="profile-card">
+                <div class="section-heading">
+                    <h2>About Me</h2>
+                    <p>Introduce yourself to potential employers.</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Professional Bio</label>
+                    <textarea
+                        id="bio"
+                        rows="5"
+                        maxlength="500"
+                        placeholder="Tell employers who you are, what you do and what you are passionate about..."
+                    ></textarea>
+                    <small>Maximum 500 characters.</small>
+                </div>
+            </section>
+
+            <!-- SKILLS -->
+            <section class="profile-card">
+                <div class="section-heading">
+                    <h2>My Skills</h2>
+                    <p>List the skills you can offer employers.</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Skills</label>
+                    <input
+                        type="text"
+                        id="skills"
+                        placeholder="e.g. Web Development, Graphic Design, Writing"
+                    >
+                    <small>Separate each skill with a comma.</small>
+                </div>
+            </section>
+
+            <!-- EXPERIENCE -->
+            <section class="profile-card">
+                <div class="section-heading">
+                    <h2>Work Experience</h2>
+                    <p>
+                        Tell employers about your previous work,
+                        internships or volunteering.
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label>Experience Details</label>
+                    <textarea
+                        id="experience"
+                        rows="5"
+                        placeholder="Describe your previous work experience, internships, projects or volunteering..."
+                    ></textarea>
+                </div>
+            </section>
+
+            <!-- PORTFOLIO -->
+            <section class="profile-card">
+                <div class="section-heading">
+                    <h2>Portfolio</h2>
+                    <p>Show employers examples of your work.</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Portfolio URL</label>
+                    <input
+                        type="url"
+                        id="portfolio"
+                        placeholder="https://yourportfolio.com"
+                    >
+                    <small>
+                        You can use a personal website, GitHub,
+                        Behance or another portfolio link.
+                    </small>
+                </div>
+            </section>
+
+            <div class="save-section">
+                <p id="saveMessage"></p>
+                <button type="submit" id="saveProfileBtn">
+                    Save Profile
+                </button>
+            </div>
+
+        </form>
+    </main>
+
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+<script src="account-avatar.js"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let currentUser = null;
+    let currentProfile = null;
+    let selectedPhoto = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const sidebar = document.getElementById("sidebar");
+        const sidebarOverlay = document.getElementById("sidebarOverlay");
+        const menuToggle = document.getElementById("menuToggle");
+        const sidebarClose = document.getElementById("sidebarClose");
+        const mobileMenu = window.matchMedia("(max-width: 850px)");
+
+        function closeSidebar() {
+            sidebar.classList.remove("open");
+            sidebarOverlay.classList.remove("show");
+            sidebar.setAttribute("aria-hidden", String(mobileMenu.matches));
+            menuToggle.setAttribute("aria-expanded", "false");
+            menuToggle.setAttribute("aria-label", "Open navigation menu");
+        }
+
+        function updateSidebarForViewport() {
+            if (!mobileMenu.matches) {
+                sidebar.classList.remove("open");
+                sidebarOverlay.classList.remove("show");
+                sidebar.setAttribute("aria-hidden", "false");
+                menuToggle.setAttribute("aria-expanded", "false");
+            } else {
+                sidebar.setAttribute("aria-hidden", String(!sidebar.classList.contains("open")));
+            }
+        }
+
+        menuToggle.addEventListener("click", () => {
+            const isOpen = sidebar.classList.toggle("open");
+            sidebarOverlay.classList.toggle("show", isOpen);
+            sidebar.setAttribute("aria-hidden", String(!isOpen));
+            menuToggle.setAttribute("aria-expanded", String(isOpen));
+            menuToggle.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+        });
+        sidebarClose.addEventListener("click", closeSidebar);
+        sidebarOverlay.addEventListener("click", closeSidebar);
+        sidebar.querySelectorAll("nav a").forEach(link => link.addEventListener("click", closeSidebar));
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeSidebar();
+        });
+        mobileMenu.addEventListener("change", updateSidebarForViewport);
+        updateSidebarForViewport();
+
+        const message = document.getElementById("saveMessage");
+
+        if (!supabaseClient) {
+            message.textContent = "Unable to connect to Supabase. Check your internet connection and reload.";
+            message.style.color = "#d93025";
+            return;
+        }
+
+        try {
+            const { data, error } = await supabaseClient.auth.getSession();
+            if (error) throw error;
+
+            if (!data.session) {
+                window.location.href = "../login.html";
+                return;
+            }
+
+            currentUser = data.session.user;
+            const metadata = currentUser.user_metadata || {};
+            if (metadata.account_type === "employer" || metadata.role === "employer" || metadata.company) {
+                window.location.href = "employer.html";
+                return;
+            }
+
+            await ensureStudentProfile();
+            await loadProfile();
+
+            document.getElementById("profileForm")
+                .addEventListener("submit", saveProfile);
+
+            document.getElementById("profilePhoto")
+                .addEventListener("change", previewPhoto);
+
+            document.getElementById("logoutBtn")
+                .addEventListener("click", logout);
+        } catch (error) {
+            console.error("Profile initialization error:", error);
+            message.textContent = error.message || "Unable to load your profile.";
+            message.style.color = "#d93025";
+        }
+    });
+
+    async function ensureStudentProfile() {
+        const metadata = currentUser.user_metadata || {};
+        const profile = {
+            id: currentUser.id,
+            role: "student"
+        };
+
+        for (const field of ["full_name", "phone", "university", "department", "level"]) {
+            if (typeof metadata[field] === "string" && metadata[field].trim()) {
+                profile[field] = metadata[field].trim();
+            }
+        }
+
+        const { error } = await supabaseClient
+            .from("profiles")
+            .upsert(profile, { onConflict: "id", ignoreDuplicates: true });
+
+        if (error) {
+            throw new Error(`Unable to prepare your student profile: ${error.message}`);
+        }
+    }
+
+    async function loadProfile() {
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("*")
+            .eq("id", currentUser.id)
+            .single();
+
+        if (error) throw error;
+
+        currentProfile = data;
+
+        const { data: verification, error: verificationError } =
+            await supabaseClient
+                .from("verified_accounts")
+                .select("user_id")
+                .eq("user_id", currentUser.id)
+                .maybeSingle();
+        if (verificationError) throw verificationError;
+        document.getElementById("profileVerifiedBadge").hidden = !verification;
+
+        document.getElementById("fullName").value = data.full_name || "";
+        document.getElementById("email").value = data.email || currentUser.email || "";
+        document.getElementById("phone").value = data.phone || "";
+        document.getElementById("university").value = data.university || "";
+        document.getElementById("department").value = data.department || "";
+        document.getElementById("level").value = data.level || "";
+        document.getElementById("bio").value = data.bio || "";
+        document.getElementById("skills").value = Array.isArray(data.skills) ? data.skills.join(", ") : "";
+        document.getElementById("experience").value = data.experience || "";
+        document.getElementById("portfolio").value = data.portfolio_url || "";
+
+        if (data.profile_image_url) {
+            document.getElementById("profilePreview").src = data.profile_image_url;
+        }
+        window.setAccountAvatar(
+            document.getElementById("topAvatar"),
+            data.profile_image_url,
+            data.full_name || "S",
+            `${data.full_name || "Student"}'s profile picture`
+        );
+
+        updateCompletion(data);
+    }
+
+    // PREVIEW PROFILE PHOTO
+    function previewPhoto(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Please select a JPG, PNG or WEBP image.");
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Your profile picture must not exceed 2MB.");
+            event.target.value = "";
+            return;
+        }
+
+        selectedPhoto = file;
+        const previewURL = URL.createObjectURL(file);
+        document.getElementById("profilePreview").src = previewURL;
+    }
+
+    // UPLOAD PROFILE PHOTO
+    async function uploadProfilePhoto() {
+        if (!selectedPhoto) {
+            return currentProfile?.profile_image_url || null;
+        }
+
+        const extension = selectedPhoto.name.split(".").pop().toLowerCase();
+        const filePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+
+        const { data, error } = await supabaseClient.storage
+            .from("profile-photos")
+            .upload(filePath, selectedPhoto, {
+                contentType: selectedPhoto.type,
+                upsert: false
+            });
+
+        if (error) throw error;
+
+        const { data: publicData } = supabaseClient.storage
+            .from("profile-photos")
+            .getPublicUrl(data.path);
+
+        return publicData.publicUrl;
+    }
+
+    // SAVE PROFILE
+    async function saveProfile(event) {
+        event.preventDefault();
+
+        const saveButton = document.getElementById("saveProfileBtn");
+        const message = document.getElementById("saveMessage");
+
+        try {
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving...";
+            message.textContent = "";
+
+            const imageURL = await uploadProfilePhoto();
+
+            const skills = document.getElementById("skills")
+                .value
+                .split(",")
+                .map(skill => skill.trim())
+                .filter(Boolean);
+
+            const portfolioURL = document.getElementById("portfolio")
+                .value
+                .trim();
+
+            if (portfolioURL) {
+                const parsedURL = new URL(portfolioURL);
+                if (!["http:", "https:"].includes(parsedURL.protocol)) {
+                    throw new Error("Please enter a valid portfolio URL.");
+                }
+            }
+
+            const updates = {
+                full_name: document.getElementById("fullName").value.trim(),
+                phone: document.getElementById("phone").value.trim(),
+                university: document.getElementById("university").value.trim(),
+                department: document.getElementById("department").value.trim(),
+                level: document.getElementById("level").value,
+                bio: document.getElementById("bio").value.trim(),
+                skills,
+                experience: document.getElementById("experience").value.trim(),
+                portfolio_url: portfolioURL || null,
+                profile_image_url: imageURL
+            };
+
+            const { data, error } = await supabaseClient
+                .from("profiles")
+                .update(updates)
+                .eq("id", currentUser.id)
+                .select()
+                .single();
+
+            if (error) throw error;
+
+            currentProfile = data;
+            selectedPhoto = null;
+            document.getElementById("profilePhoto").value = "";
+            message.textContent = "Your profile has been saved successfully!";
+
+            window.setAccountAvatar(
+                document.getElementById("topAvatar"),
+                imageURL,
+                data.full_name || "S",
+                `${data.full_name || "Student"}'s profile picture`
+            );
+
+            updateCompletion(data);
+
+        } catch (error) {
+            console.error("Profile save error:", error);
+            message.textContent = error.message || "Unable to save your profile.";
+            message.style.color = "#d93025";
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = "Save Profile";
+        }
+    }
+
+    // PROFILE COMPLETION
+    function updateCompletion(profile) {
+        const fields = [
+            profile.full_name,
+            profile.phone,
+            profile.university,
+            profile.department,
+            profile.level,
+            profile.bio,
+            profile.skills?.length,
+            profile.experience,
+            profile.portfolio_url,
+            profile.profile_image_url
+        ];
+
+        const completed = fields.filter(Boolean).length;
+        const percentage = Math.round((completed / fields.length) * 100);
+
+        document.getElementById("completionPercentage").textContent = `${percentage}%`;
+    }
+
+    // LOGOUT
+    async function logout(event) {
+        event.preventDefault();
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+            console.error("Logout error:", error);
+            document.getElementById("saveMessage").textContent =
+                `Unable to log out: ${error.message}`;
+            document.getElementById("saveMessage").style.color = "#d93025";
+            return;
+        }
+        window.location.href = "../login.html";
+    }
+
+    // BASIC HTML ESCAPING
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+</script>
+
+</body>
+</html>

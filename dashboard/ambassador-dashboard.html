@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambassador Dashboard | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; color: #173d29; font-family: Arial, sans-serif; }
+        main { max-width: 1050px; margin: 35px auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 25px; }
+        header p, .panel p { color: #77847c; }
+        header a, .panel a { color: #159447; text-decoration: none; font-weight: bold; }
+        .header-links { display: flex; flex-wrap: wrap; gap: 14px; }
+        .hero, .panel, .stat { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .hero { padding: 28px; margin-bottom: 20px; background: #103d28; color: white; }
+        .hero p { color: #d3e8da; margin-top: 8px; line-height: 1.6; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat { padding: 22px; }
+        .stat span { color: #77847c; font-size: 13px; }
+        .stat strong { display: block; color: #159447; font-size: 28px; margin-top: 10px; }
+        .panel { padding: 24px; margin-bottom: 20px; }
+        .code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0; }
+        code { padding: 10px 12px; border-radius: 7px; background: #f0f7f2; color: #103d28; font-size: 15px; }
+        .link-box { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .link-box input { flex: 1; min-width: 0; padding: 12px; border: 1px solid #dce6df; border-radius: 7px; }
+        .link-actions { display: flex; flex-direction: column; gap: 8px; }
+        button { border: 0; border-radius: 7px; padding: 12px 16px; background: #159447; color: white; font-weight: bold; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        #dashboardMessage { padding: 14px; border-radius: 8px; background: #fff3d8; color: #7f5c13; line-height: 1.5; }
+        #dashboardMessage[hidden] { display: none; }
+        .referral-row { padding: 14px 0; border-bottom: 1px solid #edf1ee; color: #77847c; }
+        .referral-row:last-child { border-bottom: 0; }
+        @media (max-width: 600px) { main { padding: 13px; } .stats { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } .link-box { flex-direction: column; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><h1>Campus Ambassador Dashboard</h1><p>Share your ambassador link and follow campus registrations.</p></div>
+        <nav class="header-links" aria-label="Ambassador navigation">
+            <a href="ambassador-campaigns.html">🚀 Explore Campus Campaigns</a>
+            <a href="index.html">← Student Dashboard</a>
+        </nav>
+    </header>
+    <div id="dashboardMessage" role="status" aria-live="polite" hidden></div>
+    <section class="hero">
+        <h2>Grow your campus community</h2>
+        <p>Your registrations are counted securely when students create an account using your approved ambassador code.</p>
+    </section>
+    <section class="stats" aria-label="Ambassador statistics">
+        <div class="stat"><span>Total registrations</span><strong id="totalReferrals">—</strong></div>
+        <div class="stat"><span>Ambassador code</span><strong id="ambassadorCode">—</strong></div>
+        <div class="stat"><span>Recent activity shown</span><strong id="recentCount">—</strong></div>
+    </section>
+    <section class="panel" id="sharePanel" hidden>
+        <h2>Your referral link</h2>
+        <p>Share this link with students at your institution.</p>
+        <div class="link-box">
+            <input id="ambassadorLink" type="url" readonly aria-label="Your ambassador referral link">
+            <div class="link-actions">
+                <button type="button" id="copyLink">Copy link</button>
+                <button type="button" id="shareAmbassadorWhatsApp">Share on WhatsApp</button>
+            </div>
+        </div>
+        <p id="copyStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+        <h2>Recent registrations</h2>
+        <div id="referralList">Loading ambassador activity...</div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const message = document.getElementById("dashboardMessage");
+    const referralList = document.getElementById("referralList");
+
+    function showMessage(text) {
+        message.textContent = text;
+        message.hidden = false;
+    }
+
+    async function initializeAmbassadorDashboard() {
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) {
+            showMessage(`Unable to verify your session: ${sessionError.message}`);
+            return;
+        }
+        if (!session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        const { data: application, error: applicationError } = await supabaseClient
+            .from("campus_ambassador_applications")
+            .select("status,admin_note")
+            .eq("student_id", session.user.id)
+            .maybeSingle();
+        if (applicationError) {
+            showMessage(`Unable to check your ambassador status: ${applicationError.message}`);
+            referralList.textContent = "Ambassador activity could not be loaded.";
+            return;
+        }
+        if (!application || application.status !== "approved") {
+            const status = application?.status;
+            showMessage(status
+                ? `Your ambassador application is ${status}. The dashboard becomes available after approval.`
+                : "You need an approved ambassador application to use this dashboard.");
+            if (application?.admin_note) {
+                message.append(document.createTextNode(` Administrator note: ${application.admin_note}`));
+            }
+            const applyLink = document.createElement("a");
+            applyLink.href = "ambassador-application.html";
+            applyLink.textContent = " View the Campus Ambassador Programme";
+            message.appendChild(applyLink);
+            referralList.textContent = "No ambassador activity is available yet.";
+            return;
+        }
+
+        const { data, error } = await supabaseClient.rpc("get_campus_ambassador_dashboard");
+        if (error) {
+            showMessage(`Unable to load ambassador dashboard: ${error.message}`);
+            referralList.textContent = "Ambassador activity could not be loaded.";
+            return;
+        }
+
+        document.getElementById("totalReferrals").textContent = String(data.total_referrals);
+        document.getElementById("ambassadorCode").textContent = data.ambassador_code;
+        document.getElementById("recentCount").textContent = String(data.recent_referrals.length);
+        const registrationLink =
+            `${new URL("../register.html", window.location.href).href}?amb=${encodeURIComponent(data.ambassador_code)}`;
+        document.getElementById("ambassadorLink").value = registrationLink;
+        document.getElementById("sharePanel").hidden = false;
+        document.getElementById("shareAmbassadorWhatsApp").addEventListener("click", () => {
+            const message = encodeURIComponent(
+                `Are you a student looking for ways to earn while studying?\n\nDiscover StudentPlug, a platform connecting students with jobs, freelance opportunities and services.\n\nJoin here:\n${registrationLink}`
+            );
+            window.open(`https://wa.me/?text=${message}`, "_blank", "noopener,noreferrer");
+        });
+
+        const recentReferrals = data.recent_referrals || [];
+        referralList.replaceChildren();
+        if (!recentReferrals.length) {
+            referralList.textContent = "No registrations have been attributed to your code yet.";
+            return;
+        }
+        recentReferrals.forEach(referral => {
+            const row = document.createElement("div");
+            row.className = "referral-row";
+            row.textContent = `Student registration · ${new Date(referral.created_at).toLocaleString()}`;
+            referralList.appendChild(row);
+        });
+    }
+
+    document.getElementById("copyLink").addEventListener("click", async () => {
+        const input = document.getElementById("ambassadorLink");
+        try {
+            await navigator.clipboard.writeText(input.value);
+            document.getElementById("copyStatus").textContent = "Referral link copied.";
+        } catch (error) {
+            input.select();
+            document.execCommand("copy");
+            document.getElementById("copyStatus").textContent = "Referral link selected. Copy it to share.";
+        }
+    });
+
+    initializeAmbassadorDashboard();
+</script>
+</body>
+</html>

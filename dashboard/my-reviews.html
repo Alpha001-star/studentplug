@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Reviews | StudentPlug</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #f5f8f6;
+            color: #173b28;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 35px 22px;
+        }
+
+        .header,
+        .section-heading,
+        .review-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header {
+            margin-bottom: 35px;
+        }
+
+        .header h1 {
+            margin-bottom: 9px;
+            font-size: 28px;
+        }
+
+        .header p,
+        .rating-card span,
+        .rating-card p,
+        .review-card p {
+            color: #849188;
+        }
+
+        .header p,
+        .rating-card span,
+        .rating-card p {
+            font-size: 13px;
+        }
+
+        .back-btn {
+            padding: 13px 18px;
+            border-radius: 8px;
+            background: #159447;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .rating-overview {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .rating-card,
+        .reviews-section {
+            padding: 25px;
+            border: 1px solid #e7eee8;
+            border-radius: 12px;
+            background: white;
+        }
+
+        .rating-card h2 {
+            margin: 15px 0 8px;
+            color: #159447;
+            font-size: 32px;
+        }
+
+        .rating-card p {
+            margin-top: 10px;
+        }
+
+        .stars,
+        .review-stars {
+            color: #f5a623;
+            letter-spacing: 3px;
+        }
+
+        .stars {
+            font-size: 21px;
+        }
+
+        .section-heading {
+            margin-bottom: 25px;
+        }
+
+        .section-heading h2 {
+            font-size: 19px;
+        }
+
+        .section-heading select {
+            padding: 11px;
+            border: 1px solid #dfe8e1;
+            border-radius: 7px;
+            background: white;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .review-card {
+            padding: 22px 0;
+            border-bottom: 1px solid #edf1ee;
+        }
+
+        .review-card h3 {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .review-stars {
+            margin-bottom: 12px;
+            font-size: 17px;
+            white-space: nowrap;
+        }
+
+        .review-card p {
+            font-size: 13px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .review-date {
+            margin-top: 6px;
+            font-size: 11px !important;
+        }
+
+        .review-empty,
+        .review-error {
+            padding: 45px 15px;
+            color: #849188;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .review-error {
+            color: #a32020;
+        }
+
+        @media (max-width: 750px) {
+            .rating-overview {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px 12px;
+            }
+
+            .reviews-section {
+                padding: 16px;
+            }
+
+            .review-top {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="container">
+    <header class="header">
+        <div>
+            <h1>My Reviews</h1>
+            <p>See what customers think about your services.</p>
+        </div>
+        <a href="index.html" class="back-btn">Back to Dashboard</a>
+    </header>
+
+    <section class="rating-overview" aria-label="Review statistics">
+        <div class="rating-card">
+            <span>Average Rating</span>
+            <h2 id="averageRating">0.0</h2>
+            <div id="averageStars" class="stars" aria-label="No ratings">☆☆☆☆☆</div>
+            <p id="ratingDescription">No ratings yet</p>
+        </div>
+        <div class="rating-card">
+            <span>Total Reviews</span>
+            <h2 id="totalReviews">0</h2>
+            <p>Customer feedback received</p>
+        </div>
+        <div class="rating-card">
+            <span>Five-Star Reviews</span>
+            <h2 id="fiveStarReviews">0</h2>
+            <p>Excellent customer experiences</p>
+        </div>
+    </section>
+
+    <section class="reviews-section">
+        <div class="section-heading">
+            <h2>Customer Feedback</h2>
+            <label>
+                <span class="sr-only">Filter reviews by rating</span>
+                <select id="ratingFilter">
+                    <option value="">All Ratings</option>
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
+                </select>
+            </label>
+        </div>
+        <div id="reviewsContainer" aria-live="polite">Loading reviews...</div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let currentUser = null;
+    let allReviews = [];
+
+    async function initializeReviews() {
+        const container = document.getElementById("reviewsContainer");
+        if (!supabaseClient) {
+            showReviewsError("Unable to connect to StudentPlug. Refresh and try again.");
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            showReviewsError(`Unable to verify your sign-in: ${error.message}`);
+            return;
+        }
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        currentUser = data.session.user;
+        await loadReviews();
+    }
+
+    async function loadReviews() {
+        const container = document.getElementById("reviewsContainer");
+        container.textContent = "Loading reviews...";
+
+        const { data, error } = await supabaseClient
+            .from("service_reviews")
+            .select("id, rating, review, created_at, services(title)")
+            .eq("seller_id", currentUser.id)
+            .eq("status", "published")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            showReviewsError(`Unable to load reviews: ${error.message}`);
+            return;
+        }
+
+        allReviews = data || [];
+        updateRatingStatistics();
+        displayReviews(allReviews);
+    }
+
+    function showReviewsError(message) {
+        const container = document.getElementById("reviewsContainer");
+        const error = document.createElement("p");
+        error.className = "review-error";
+        error.textContent = message;
+        container.replaceChildren(error);
+    }
+
+    function updateRatingStatistics() {
+        const total = allReviews.length;
+        const average = total
+            ? allReviews.reduce((sum, item) => sum + item.rating, 0) / total
+            : 0;
+        const fiveStars = allReviews.filter(item => item.rating === 5).length;
+        const roundedAverage = Math.round(average);
+
+        document.getElementById("averageRating").textContent = average.toFixed(1);
+        document.getElementById("totalReviews").textContent = String(total);
+        document.getElementById("fiveStarReviews").textContent = String(fiveStars);
+        document.getElementById("averageStars").textContent =
+            "★".repeat(roundedAverage) + "☆".repeat(5 - roundedAverage);
+        document.getElementById("averageStars").setAttribute(
+            "aria-label",
+            `Average rating ${average.toFixed(1)} out of 5`
+        );
+        document.getElementById("ratingDescription").textContent = total
+            ? `Based on ${total} customer review${total === 1 ? "" : "s"}`
+            : "No ratings yet";
+    }
+
+    function displayReviews(reviews) {
+        const container = document.getElementById("reviewsContainer");
+        container.replaceChildren();
+
+        if (!reviews.length) {
+            const empty = document.createElement("div");
+            empty.className = "review-empty";
+            empty.textContent =
+                "You haven't received any reviews yet. Complete your first order to start building your reputation.";
+            container.appendChild(empty);
+            return;
+        }
+
+        reviews.forEach(item => {
+            const card = document.createElement("article");
+            card.className = "review-card";
+
+            const top = document.createElement("div");
+            top.className = "review-top";
+
+            const title = document.createElement("h3");
+            title.textContent = item.services?.title || "StudentPlug Service";
+
+            const rating = document.createElement("span");
+            rating.className = "review-stars";
+            rating.setAttribute("aria-label", `${item.rating} out of 5 stars`);
+            rating.textContent = "★".repeat(item.rating) + "☆".repeat(5 - item.rating);
+            top.append(title, rating);
+
+            const review = document.createElement("p");
+            review.textContent = item.review;
+
+            const date = document.createElement("p");
+            date.className = "review-date";
+            date.textContent = new Date(item.created_at).toLocaleDateString("en-NG", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+
+            card.append(top, review, date);
+            container.appendChild(card);
+        });
+    }
+
+    document.getElementById("ratingFilter").addEventListener("change", event => {
+        const rating = event.target.value;
+        displayReviews(rating
+            ? allReviews.filter(item => item.rating === Number(rating))
+            : allReviews);
+    });
+
+    initializeReviews().catch(error => {
+        console.error("Unable to initialize reviews:", error);
+        showReviewsError(`Unable to load reviews: ${error.message}`);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Ambassador | StudentPlug</title>
+    <style>
+        * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+        body { background:#f4f7f5; color:#1e2923; }
+        .ambassador-container { max-width:1050px; margin:auto; padding:25px 20px 60px; }
+        .ambassador-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
+        .ambassador-header a { color:#159447; text-decoration:none; font-size:13px; font-weight:500; }
+        .ambassador-header span { color:#159447; font-weight:900; letter-spacing:2px; }
+        .ambassador-hero { background:linear-gradient(120deg,#103d28,#159447); color:white; border-radius:18px; padding:55px 45px; display:flex; justify-content:space-between; align-items:center; gap:25px; }
+        .hero-content { max-width:620px; }
+        .hero-label { font-size:11px; letter-spacing:2px; font-weight:800; }
+        .hero-content h1 { font-size:38px; margin:18px 0; line-height:1.2; }
+        .hero-content p { font-size:14px; line-height:1.8; color:#e0f5e7; }
+        .hero-button { display:inline-block; background:white; color:#159447; text-decoration:none; padding:13px 20px; border-radius:8px; margin-top:25px; font-weight:700; }
+        .hero-icon { font-size:110px; }
+        .ambassador-benefits { margin:45px 0; }
+        .ambassador-benefits h2,.application-section h2 { color:#173d29; margin-bottom:10px; font-size:24px; }
+        .benefit-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-top:22px; }
+        .benefit-card { background:white; border:1px solid #e7eee9; border-radius:12px; padding:22px 17px; }
+        .benefit-card span { font-size:30px; }
+        .benefit-card h3 { color:#173d29; font-size:15px; margin:15px 0 8px; }
+        .benefit-card p { color:#77837b; font-size:12px; line-height:1.7; }
+        .benefit-note { color:#77837b; font-size:11px; margin-top:15px; }
+        .application-section { background:white; border:1px solid #e7eee9; padding:30px; border-radius:14px; }
+        .application-section > p { color:#77837b; font-size:13px; margin-bottom:22px; }
+        #ambassadorForm { display:grid; gap:12px; }
+        #ambassadorForm label { color:#344b3b; font-size:13px; font-weight:600; margin-top:8px; }
+        #ambassadorForm input,#ambassadorForm textarea,#ambassadorForm select { width:100%; padding:13px; border:1px solid #dfe8e1; border-radius:8px; outline:none; font-family:inherit; font-size:13px; background:white; }
+        #ambassadorForm textarea { min-height:110px; resize:vertical; }
+        #ambassadorForm button { padding:15px; border:none; background:#159447; color:white; border-radius:8px; font-weight:700; cursor:pointer; margin-top:15px; }
+        #ambassadorForm button:disabled { opacity:.6; cursor:not-allowed; }
+        .application-status { display:none; padding:13px; border-radius:8px; margin:15px 0; font-size:13px; line-height:1.5; }
+        .application-status.success { display:block; color:#176c37; background:#effaf2; border:1px solid #ccebd5; }
+        .application-status.error { display:block; color:#a32c2c; background:#fff0f0; border:1px solid #f6cccc; }
+        .application-info { background:#f2f8f4; border-radius:12px; padding:25px; margin-top:25px; }
+        .application-info h3 { color:#173d29; margin-bottom:15px; }
+        .application-info p { color:#66766b; font-size:13px; margin:10px 0; }
+        @media(max-width:800px){.benefit-grid{grid-template-columns:repeat(2,1fr)}.ambassador-hero{padding:35px 25px}.hero-content h1{font-size:29px}.hero-icon{font-size:70px}}
+        @media(max-width:550px){.benefit-grid{grid-template-columns:1fr}.ambassador-hero{flex-direction:column;align-items:flex-start}.hero-icon{display:none}.application-section{padding:20px}}
+    </style>
+</head>
+<body>
+<main class="ambassador-container">
+    <header class="ambassador-header"><a href="index.html">← Back to Dashboard</a><span>STUDENTPLUG</span></header>
+    <section class="ambassador-hero">
+        <div class="hero-content"><span class="hero-label">STUDENTPLUG CAMPUS PROGRAMME</span><h1>Become a Campus Ambassador</h1><p>Represent StudentPlug on your campus, connect students to opportunities and help build a community of students who earn while studying.</p><a href="#applicationForm" class="hero-button">Apply Now →</a></div>
+        <div class="hero-icon">🎓</div>
+    </section>
+    <section class="ambassador-benefits">
+        <h2>Why Become an Ambassador?</h2>
+        <div class="benefit-grid">
+            <div class="benefit-card"><span>🏆</span><h3>Recognition</h3><p>Get recognised as a StudentPlug representative.</p></div>
+            <div class="benefit-card"><span>🤝</span><h3>Networking</h3><p>Connect with students, brands and opportunities.</p></div>
+            <div class="benefit-card"><span>💰</span><h3>Performance Rewards</h3><p>Become eligible for approved programme rewards.</p></div>
+            <div class="benefit-card"><span>📜</span><h3>Experience</h3><p>Build leadership, marketing and communication skills.</p></div>
+        </div>
+        <p class="benefit-note">Rewards and benefits are subject to programme rules, performance verification and official approval.</p>
+    </section>
+    <section class="application-section" id="applicationForm">
+        <h2>Ambassador Application</h2><p>Complete the form below to apply.</p>
+        <div id="applicationStatus" class="application-status"></div>
+        <form id="ambassadorForm">
+            <label for="university">Institution / University</label><input type="text" id="university" required placeholder="Enter your institution">
+            <label for="department">Department</label><input type="text" id="department" placeholder="Enter your department">
+            <label for="level">Current Level</label><select id="level"><option value="">Select your level</option><option>100 Level</option><option>200 Level</option><option>300 Level</option><option>400 Level</option><option>500 Level</option><option>600 Level</option><option>Postgraduate</option><option>Other</option></select>
+            <label for="whyJoin">Why do you want to become a StudentPlug Ambassador?</label><textarea id="whyJoin" required minlength="30" maxlength="1500" placeholder="Tell us why you are interested..."></textarea>
+            <label for="experience">Previous leadership or promotional experience</label><textarea id="experience" maxlength="1000" placeholder="Describe any relevant experience..."></textarea>
+            <label for="socialMedia">Social media profile link (optional)</label><input type="url" id="socialMedia" placeholder="https://instagram.com/yourusername">
+            <button type="submit" id="submitApplication">Submit Application</button>
+        </form>
+    </section>
+    <section class="application-info"><h3>What happens after applying?</h3><p>1. Your application is submitted.</p><p>2. StudentPlug administrators review your information.</p><p>3. You'll receive a notification about the decision.</p><p>4. Approved ambassadors receive their ambassador code.</p></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL="https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY="sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    document.addEventListener("DOMContentLoaded",async()=>{
+        const form=document.getElementById("ambassadorForm"),submitButton=document.getElementById("submitApplication"),statusBox=document.getElementById("applicationStatus");
+        function showMessage(message,type){statusBox.textContent=message;statusBox.className="application-status "+type;}
+        const{data:{session},error:authError}=await supabaseClient.auth.getSession();
+        if(authError||!session){window.location.href="../login.html";return;}
+        const user=session.user;
+        const{data:profile,error:profileError}=await supabaseClient.from("profiles").select("role,university,department,level").eq("id",user.id).maybeSingle();
+        if(profileError||profile?.role!=="student"){showMessage("Only registered student accounts can apply.","error");form.style.display="none";return;}
+        document.getElementById("university").value=profile.university||"";document.getElementById("department").value=profile.department||"";document.getElementById("level").value=profile.level||"";
+        const{data:existingApplication,error:applicationError}=await supabaseClient.from("campus_ambassador_applications").select("status,admin_note").eq("student_id",user.id).maybeSingle();
+        if(applicationError){showMessage("Unable to check your application status. Please refresh.","error");return;}
+        if(existingApplication){
+            const messages={pending:"Your application is awaiting administrator review.",approved:"Congratulations! Your ambassador application has been approved.",rejected:"Your previous application was not approved.",suspended:"Your ambassador application is currently suspended."};
+            showMessage(messages[existingApplication.status]||"Your application has already been submitted.",existingApplication.status==="approved"?"success":"error");
+            if(existingApplication.admin_note){const note=document.createElement("p");note.textContent="Administrator note: "+existingApplication.admin_note;statusBox.appendChild(note);}
+            form.style.display="none";return;
+        }
+        form.addEventListener("submit",async event=>{
+            event.preventDefault();
+            const university=document.getElementById("university").value.trim(),department=document.getElementById("department").value.trim(),level=document.getElementById("level").value,whyJoin=document.getElementById("whyJoin").value.trim(),experience=document.getElementById("experience").value.trim(),socialMedia=document.getElementById("socialMedia").value.trim();
+            if(whyJoin.length<30){showMessage("Please provide at least 30 characters explaining your interest.","error");return;}
+            if(socialMedia){try{const url=new URL(socialMedia);if(!["http:","https:"].includes(url.protocol))throw new Error("Invalid URL");}catch{showMessage("Enter a valid social media URL.","error");return;}}
+            submitButton.disabled=true;submitButton.textContent="Submitting...";
+            const{error}=await supabaseClient.from("campus_ambassador_applications").insert({student_id:user.id,university,department,level,why_join:whyJoin,experience,social_media:socialMedia||null});
+            submitButton.disabled=false;submitButton.textContent="Submit Application";
+            if(error){showMessage(error.code==="23505"?"You have already submitted an application.":"Application submission failed. Please try again.","error");return;}
+            showMessage("Your application has been submitted successfully! Watch your StudentPlug notifications for updates.","success");form.reset();form.style.display="none";
+        });
+    });
+</script>
+</body>
+</html>

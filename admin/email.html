@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Management | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; color: #183b29; font-family: Arial, sans-serif; }
+        .email-admin { max-width: 1400px; margin: 35px auto; padding: 20px; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .page-header p, .card-heading p { color: #859188; }
+        .page-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .email-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 25px; }
+        .email-stat, .email-card { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .email-stat { padding: 25px; }
+        .email-stat span { color: #849087; font-size: 13px; }
+        .email-stat h2 { font-size: 30px; color: #159447; }
+        .email-card { padding: 25px; margin-bottom: 25px; }
+        .card-heading { margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .card-heading h2 { margin-bottom: 5px; }
+        .card-heading p { font-size: 13px; }
+        #announcementForm { display: flex; flex-direction: column; gap: 12px; }
+        #announcementForm label { font-size: 13px; font-weight: bold; margin-top: 5px; }
+        #announcementForm input, #announcementForm textarea, #announcementForm select, .email-filters input, .email-filters select {
+            width: 100%; padding: 13px; border: 1px solid #dce5df; border-radius: 7px; outline: none; font-family: inherit;
+        }
+        #announcementForm textarea { resize: vertical; }
+        #announcementForm button, #refreshEmails {
+            background: #159447; color: white; padding: 13px 18px; border: none; border-radius: 7px; cursor: pointer; font-weight: bold;
+        }
+        #announcementForm button { align-self: flex-start; margin-top: 8px; }
+        #announcementForm button:disabled { opacity: .6; cursor: wait; }
+        #announcementMessageStatus { font-size: 13px; }
+        .email-filters { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin: 20px 0; }
+        .email-table-wrapper { overflow-x: auto; }
+        table { width: 100%; min-width: 850px; border-collapse: collapse; }
+        th, td { padding: 16px 12px; border-bottom: 1px solid #edf1ee; text-align: left; font-size: 13px; }
+        th { background: #f8faf8; color: #758178; }
+        .email-status { display: inline-block; padding: 7px 11px; border-radius: 20px; font-size: 11px; }
+        .email-status.sent { background: #e1f5e7; color: #159447; }
+        .email-status.pending, .email-status.sending { background: #fff3d9; color: #a3730b; }
+        .email-status.failed { background: #ffe5e5; color: #c83232; }
+        .retry-button { background: #103d28; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; }
+        .retry-button:disabled { opacity: .5; }
+        @media(max-width: 750px) {
+            .email-stats { grid-template-columns: repeat(2, 1fr); }
+            .email-admin { padding: 15px; }
+            .page-header, .card-heading { align-items: flex-start; flex-direction: column; }
+            .email-filters { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<main class="email-admin">
+    <header class="page-header">
+        <div><h1>Email Management</h1><p>Monitor StudentPlug email communications.</p></div>
+        <a href="index.html">&#8592; Admin Dashboard</a>
+    </header>
+    <section class="email-stats">
+        <div class="email-stat"><span>Total Emails</span><h2 id="totalEmails">0</h2></div>
+        <div class="email-stat"><span>Successfully Sent</span><h2 id="sentEmails">0</h2></div>
+        <div class="email-stat"><span>Pending</span><h2 id="pendingEmails">0</h2></div>
+        <div class="email-stat"><span>Failed</span><h2 id="failedEmails">0</h2></div>
+    </section>
+    <section class="email-card">
+        <div class="card-heading"><div><h2>Send Platform Announcement</h2><p>Notify users about important StudentPlug updates.</p></div></div>
+        <form id="announcementForm">
+            <label for="announcementTitle">Announcement Title</label>
+            <input type="text" id="announcementTitle" maxlength="150" placeholder="e.g. New opportunities are available!" required>
+            <label for="announcementMessage">Announcement Message</label>
+            <textarea id="announcementMessage" rows="5" maxlength="5000" placeholder="Write your announcement..." required></textarea>
+            <label for="announcementAudience">Select Audience</label>
+            <select id="announcementAudience">
+                <option value="all">Everyone</option>
+                <option value="student">Students Only</option>
+                <option value="employer">Employers Only</option>
+            </select>
+            <button type="submit" id="sendAnnouncement">Send Announcement</button>
+            <p id="announcementMessageStatus"></p>
+        </form>
+    </section>
+    <section class="email-card">
+        <div class="card-heading"><div><h2>Email Delivery History</h2><p>Review recent email delivery activity.</p></div><button id="refreshEmails">Refresh</button></div>
+        <div class="email-filters">
+            <input type="search" id="emailSearch" placeholder="Search recipient or subject...">
+            <select id="emailStatusFilter">
+                <option value="all">All Statuses</option>
+                <option value="sent">Sent</option>
+                <option value="pending">Pending</option>
+                <option value="sending">Sending</option>
+                <option value="failed">Failed</option>
+            </select>
+        </div>
+        <div class="email-table-wrapper">
+            <table>
+                <thead><tr><th>Recipient</th><th>Subject</th><th>Status</th><th>Attempts</th><th>Date</th><th>Action</th></tr></thead>
+                <tbody id="emailTable"><tr><td colspan="6">Loading emails...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    let emailRecords = [];
+
+    async function initializeEmailAdmin() {
+        if (!supabaseClient) return;
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session) { window.location.href = "../login.html"; return; }
+        const { data: profile, error: profileError } = await supabaseClient.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        if (profileError || profile?.role !== "admin") { alert("Administrator access required."); window.location.href = "../login.html"; return; }
+        await loadEmailRecords();
+    }
+
+    async function loadEmailRecords() {
+        const table = document.getElementById("emailTable");
+        table.innerHTML = '<tr><td colspan="6">Loading email records...</td></tr>';
+        const { data, error } = await supabaseClient.rpc("admin_list_email_outbox", { p_limit: 500 });
+        if (error) {
+            table.innerHTML = '<tr><td colspan="6">Unable to load email records.</td></tr>';
+            return;
+        }
+        emailRecords = data || [];
+        updateEmailStats();
+        displayEmailRecords();
+    }
+
+    function updateEmailStats() {
+        document.getElementById("totalEmails").textContent = emailRecords.length;
+        document.getElementById("sentEmails").textContent = emailRecords.filter(email => email.status === "sent").length;
+        document.getElementById("pendingEmails").textContent = emailRecords.filter(email => ["pending", "sending"].includes(email.status)).length;
+        document.getElementById("failedEmails").textContent = emailRecords.filter(email => email.status === "failed").length;
+    }
+
+    function displayEmailRecords() {
+        const table = document.getElementById("emailTable");
+        const search = document.getElementById("emailSearch").value.toLowerCase().trim();
+        const selectedStatus = document.getElementById("emailStatusFilter").value;
+        const filtered = emailRecords.filter(email =>
+            (email.recipient_email.toLowerCase().includes(search) || email.subject.toLowerCase().includes(search)) &&
+            (selectedStatus === "all" || email.status === selectedStatus)
+        );
+        table.innerHTML = "";
+        if (!filtered.length) { table.innerHTML = '<tr><td colspan="6">No matching emails found.</td></tr>'; return; }
+        filtered.forEach(email => {
+            const row = document.createElement("tr");
+            const recipient = document.createElement("td"); recipient.textContent = email.recipient_email;
+            const subject = document.createElement("td"); subject.textContent = email.subject;
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span"); badge.className = "email-status " + email.status; badge.textContent = email.status;
+            statusCell.appendChild(badge);
+            const attempts = document.createElement("td"); attempts.textContent = email.attempts;
+            const date = document.createElement("td"); date.textContent = new Date(email.created_at).toLocaleString();
+            const action = document.createElement("td");
+            if (email.status === "failed") {
+                const retry = document.createElement("button"); retry.className = "retry-button"; retry.textContent = "Retry";
+                retry.addEventListener("click", () => retryEmail(email.id)); action.appendChild(retry);
+            } else action.textContent = "\u2014";
+            row.append(recipient, subject, statusCell, attempts, date, action); table.appendChild(row);
+        });
+    }
+
+    async function retryEmail(emailId) {
+        if (!confirm("Do you want to retry sending this email?")) return;
+        const { data, error } = await supabaseClient.rpc("admin_retry_studentplug_email", { p_email_id: emailId });
+        if (error) { alert("Unable to retry email: " + error.message); return; }
+        if (!data) { alert("This email cannot be retried."); return; }
+        alert("Email queued for another delivery attempt.");
+        await loadEmailRecords();
+    }
+
+    document.getElementById("announcementForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const title = document.getElementById("announcementTitle").value.trim();
+        const message = document.getElementById("announcementMessage").value.trim();
+        const audience = document.getElementById("announcementAudience").value;
+        const button = document.getElementById("sendAnnouncement");
+        const status = document.getElementById("announcementMessageStatus");
+        if (!title || !message) return;
+        if (!confirm("Send this announcement to " + (audience === "all" ? "everyone" : audience + "s") + "?")) return;
+        button.disabled = true; button.textContent = "Sending..."; status.textContent = "";
+        const { data, error } = await supabaseClient.rpc("admin_send_studentplug_announcement", { p_title: title, p_message: message, p_target: audience });
+        if (error) { status.textContent = error.message; status.style.color = "red"; }
+        else { status.textContent = "Announcement created for " + data + " users."; status.style.color = "#159447"; this.reset(); await loadEmailRecords(); }
+        button.disabled = false; button.textContent = "Send Announcement";
+    });
+    document.getElementById("emailSearch").addEventListener("input", displayEmailRecords);
+    document.getElementById("emailStatusFilter").addEventListener("change", displayEmailRecords);
+    document.getElementById("refreshEmails").addEventListener("click", loadEmailRecords);
+    initializeEmailAdmin();
+</script>
+</body>
+</html>

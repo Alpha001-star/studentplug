@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Ambassador Management | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; color: #173d29; font-family: Arial, sans-serif; }
+        main { max-width: 1150px; margin: 35px auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 25px; }
+        header p { color: #77847c; margin-top: 6px; }
+        header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .admin-links { display: flex; flex-wrap: wrap; gap: 14px; }
+        .panel, .application { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .panel { padding: 23px; }
+        .application { padding: 20px; margin-top: 14px; }
+        .application h3 { margin: 0 0 10px; }
+        .application p { color: #64736a; line-height: 1.6; margin: 7px 0; overflow-wrap: anywhere; }
+        .status { display: inline-block; padding: 7px 11px; border-radius: 18px; background: #edf5ef; color: #176a38; font-size: 12px; text-transform: capitalize; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+        button { padding: 10px 14px; border: 0; border-radius: 7px; background: #159447; color: white; font-weight: bold; cursor: pointer; }
+        button.secondary { background: #58675e; }
+        button.reject { background: #a53d3d; }
+        #adminMessage { margin: 10px 0; color: #a53d3d; }
+        @media (max-width: 600px) { main { padding: 13px; } header { align-items: flex-start; flex-direction: column; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><h1>Campus Ambassador Management</h1><p>Review applications and manage programme status.</p></div>
+        <nav class="admin-links" aria-label="Ambassador administration">
+            <a href="ambassador-performance.html">📊 View Ambassador Performance</a>
+            <a href="ambassador-campaigns.html">🚀 Manage Campaigns</a>
+            <a href="index.html">← Admin Dashboard</a>
+        </nav>
+    </header>
+    <section class="panel">
+        <button type="button" id="refreshApplications">Refresh applications</button>
+        <p id="adminMessage" role="status" aria-live="polite"></p>
+        <div id="applicationList">Loading ambassador applications...</div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const applicationList = document.getElementById("applicationList");
+    const adminMessage = document.getElementById("adminMessage");
+
+    async function initializeAmbassadorManagement() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            adminMessage.textContent = `Unable to verify your session: ${error.message}`;
+            return;
+        }
+        if (!session) {
+            window.location.href = "../login.html";
+            return;
+        }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles")
+            .select("role")
+            .eq("id", session.user.id)
+            .maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            adminMessage.textContent = profileError?.message || "Administrator access required.";
+            window.location.href = "../login.html";
+            return;
+        }
+        await loadApplications();
+    }
+
+    async function loadApplications() {
+        applicationList.textContent = "Loading ambassador applications...";
+        const { data, error } = await supabaseClient
+            .from("campus_ambassador_applications")
+            .select("id,student_id,university,department,level,why_join,experience,social_media,status,ambassador_code,admin_note,created_at")
+            .order("created_at", { ascending: false })
+            .limit(500);
+        if (error) {
+            applicationList.textContent = `Unable to load applications: ${error.message}`;
+            return;
+        }
+        applicationList.replaceChildren();
+        if (!data?.length) {
+            applicationList.textContent = "No ambassador applications have been submitted.";
+            return;
+        }
+        data.forEach(application => {
+            const card = document.createElement("article");
+            card.className = "application";
+            const title = document.createElement("h3");
+            title.textContent = application.university;
+            const status = document.createElement("span");
+            status.className = "status";
+            status.textContent = application.status;
+            card.append(title, status);
+            [
+                ["Student ID", application.student_id],
+                ["Department / Level", [application.department, application.level].filter(Boolean).join(" · ") || "Not provided"],
+                ["Application", application.why_join],
+                ["Experience", application.experience || "Not provided"],
+                ["Social profile", application.social_media || "Not provided"],
+                ["Ambassador code", application.ambassador_code || "Not assigned"]
+            ].forEach(([label, value]) => {
+                const paragraph = document.createElement("p");
+                const strong = document.createElement("strong");
+                strong.textContent = `${label}: `;
+                paragraph.append(strong, String(value));
+                card.appendChild(paragraph);
+            });
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            if (application.status === "suspended") {
+                actions.appendChild(createAction("Reinstate", application, "approved"));
+                actions.appendChild(createAction("Reject", application, "rejected", "reject"));
+            } else {
+                if (application.status !== "approved") {
+                    actions.appendChild(createAction("Approve", application, "approved"));
+                }
+                if (application.status !== "rejected") {
+                    actions.appendChild(createAction("Reject", application, "rejected", "reject"));
+                }
+                if (application.status === "approved") {
+                    actions.appendChild(createAction("Suspend", application, "suspended", "secondary"));
+                }
+            }
+            if (actions.childElementCount) card.appendChild(actions);
+            applicationList.appendChild(card);
+        });
+    }
+
+    function createAction(label, application, status, buttonClass = "") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        if (buttonClass) button.className = buttonClass;
+        button.addEventListener("click", async () => {
+            const note = window.prompt(`Optional administrator note for ${status}:`, application.admin_note || "");
+            if (note === null) return;
+            button.disabled = true;
+            const { error } = await supabaseClient.rpc("admin_review_campus_ambassador", {
+                p_application_id: application.id,
+                p_status: status,
+                p_admin_note: note
+            });
+            button.disabled = false;
+            if (error) {
+                adminMessage.textContent = `Unable to update application: ${error.message}`;
+                return;
+            }
+            adminMessage.textContent = `Application updated: ${status}.`;
+            await loadApplications();
+        });
+        return button;
+    }
+
+    document.getElementById("refreshApplications").addEventListener("click", loadApplications);
+    initializeAmbassadorManagement();
+</script>
+</body>
+</html>

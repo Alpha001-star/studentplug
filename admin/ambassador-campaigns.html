@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambassador Campaign Centre | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; color: #173d29; font-family: Arial, sans-serif; }
+        main { max-width: 1200px; margin: 35px auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 25px; }
+        header p, .panel p { color: #77847c; margin-top: 6px; }
+        header nav { display: flex; flex-wrap: wrap; gap: 14px; }
+        header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat, .panel { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .stat { padding: 20px; }
+        .stat strong { display: block; color: #159447; font-size: 27px; margin-top: 10px; }
+        .panel { padding: 22px; margin-bottom: 20px; }
+        form { display: grid; gap: 10px; margin-top: 18px; }
+        label { font-size: 13px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 11px; border: 1px solid #dce6df; border-radius: 7px; background: white; font: inherit; }
+        textarea { min-height: 80px; resize: vertical; }
+        .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        button { padding: 11px 15px; border: 0; border-radius: 7px; background: #159447; color: white; font-weight: bold; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .table-wrap { overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; min-width: 780px; }
+        th, td { padding: 11px 9px; border-bottom: 1px solid #edf1ee; text-align: left; font-size: 13px; }
+        th { background: #f4f8f5; color: #506258; }
+        .message { min-height: 20px; color: #176a38; }
+        .leaderboard-controls { margin-top: 15px; max-width: 420px; }
+        @media (max-width: 750px) { main { padding: 13px; } .stats { grid-template-columns: repeat(2, 1fr); } header, .panel-heading { align-items: flex-start; flex-direction: column; } .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><h1>Ambassador Campaign Centre</h1><p>Create campaigns and track verified student referrals.</p></div>
+        <nav aria-label="Ambassador administration">
+            <a href="ambassadors.html">Ambassador Management</a>
+            <a href="ambassador-performance.html">Performance Centre</a>
+            <a href="index.html">Admin Dashboard</a>
+        </nav>
+    </header>
+    <section class="stats" aria-label="Campaign totals">
+        <div class="stat"><span>Total campaigns</span><strong id="campaignTotal">0</strong></div>
+        <div class="stat"><span>Active campaigns</span><strong id="campaignActive">0</strong></div>
+        <div class="stat"><span>Completed campaigns</span><strong id="campaignCompleted">0</strong></div>
+        <div class="stat"><span>Registered participants</span><strong id="campaignParticipants">0</strong></div>
+    </section>
+    <section class="panel">
+        <h2>Create a campaign</h2>
+        <p>Qualified referrals are new student accounts with confirmed email addresses.</p>
+        <form id="campaignForm">
+            <label for="campaignTitle">Campaign title</label>
+            <input id="campaignTitle" required minlength="3" maxlength="160" placeholder="e.g. StudentPlug Campus Takeover">
+            <label for="campaignDescription">Description</label>
+            <textarea id="campaignDescription" maxlength="2000" placeholder="Describe the campaign..."></textarea>
+            <div class="form-grid">
+                <div><label for="campaignType">Campaign type</label><select id="campaignType"><option value="general">General</option><option value="university">University</option><option value="monthly">Monthly</option><option value="competition">Competition</option></select></div>
+                <div><label for="campaignTarget">Referral target</label><input id="campaignTarget" type="number" min="1" value="50" required></div>
+                <div><label for="campaignPoints">Points per qualified referral</label><input id="campaignPoints" type="number" min="0" value="10" required></div>
+                <div><label for="campaignStart">Start date</label><input id="campaignStart" type="datetime-local" required></div>
+                <div><label for="campaignEnd">End date</label><input id="campaignEnd" type="datetime-local" required></div>
+                <div><label for="campaignStatus">Initial status</label><select id="campaignStatus"><option value="draft">Draft</option><option value="active">Active</option></select></div>
+            </div>
+            <label for="firstPrize">First place prize</label><input id="firstPrize" maxlength="250" placeholder="e.g. ₦50,000">
+            <label for="secondPrize">Second place prize</label><input id="secondPrize" maxlength="250" placeholder="e.g. ₦30,000">
+            <label for="thirdPrize">Third place prize</label><input id="thirdPrize" maxlength="250" placeholder="e.g. ₦20,000">
+            <button type="submit" id="createCampaignButton">Create campaign</button>
+        </form>
+        <p id="campaignFormMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+        <div class="panel-heading"><div><h2>All campaigns</h2><p>Campaign participants are recorded when an attributed student registers during the active campaign period.</p></div><button type="button" id="refreshCampaigns">Refresh</button></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Campaign</th><th>Type</th><th>Target</th><th>Participants</th><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="campaignTable"><tr><td colspan="8">Loading campaigns...</td></tr></tbody>
+            </table>
+        </div>
+        <p id="campaignMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+        <h2>Campaign leaderboard</h2>
+        <p>Ranked by confirmed student registrations; points are based on qualified referrals.</p>
+        <div class="leaderboard-controls"><label for="leaderboardCampaign">Campaign</label><select id="leaderboardCampaign"><option value="">Choose a campaign</option></select></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Rank</th><th>Ambassador code</th><th>Institution</th><th>Registrations</th><th>Qualified</th><th>Points</th></tr></thead>
+                <tbody id="leaderboardTable"><tr><td colspan="6">Choose a campaign to view its leaderboard.</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJDT0O4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let campaigns = [];
+
+    function setMessage(id, text, isError = false) {
+        const element = document.getElementById(id);
+        element.textContent = text;
+        element.style.color = isError ? "#a53d3d" : "#176a38";
+    }
+
+    async function initializeCampaigns() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            setMessage("campaignMessage", `Unable to verify your session: ${error.message}`, true);
+            return;
+        }
+        if (!session) {
+            window.location.href = "../login.html";
+            return;
+        }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles")
+            .select("role")
+            .eq("id", session.user.id)
+            .maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            window.location.href = "../login.html";
+            return;
+        }
+        await loadCampaigns();
+    }
+
+    async function loadCampaigns() {
+        setMessage("campaignMessage", "Loading campaigns...");
+        const { data, error } = await supabaseClient.rpc("admin_get_ambassador_campaigns");
+        if (error) {
+            setMessage("campaignMessage", `Unable to load campaigns: ${error.message}`, true);
+            return;
+        }
+        campaigns = data || [];
+        document.getElementById("campaignTotal").textContent = String(campaigns.length);
+        document.getElementById("campaignActive").textContent =
+            String(campaigns.filter(item => item.status === "active").length);
+        document.getElementById("campaignCompleted").textContent =
+            String(campaigns.filter(item => item.status === "completed").length);
+        document.getElementById("campaignParticipants").textContent =
+            String(campaigns.reduce((sum, item) => sum + Number(item.participant_count || 0), 0));
+        renderCampaigns();
+        populateLeaderboardCampaigns();
+        setMessage("campaignMessage", "Campaigns loaded.");
+    }
+
+    function appendCell(row, value) {
+        const cell = row.insertCell();
+        cell.textContent = String(value ?? "—");
+        return cell;
+    }
+
+    function renderCampaigns() {
+        const body = document.getElementById("campaignTable");
+        body.replaceChildren();
+        if (!campaigns.length) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 8;
+            cell.textContent = "No campaigns created yet.";
+            return;
+        }
+        campaigns.forEach(campaign => {
+            const row = body.insertRow();
+            appendCell(row, campaign.title);
+            appendCell(row, campaign.campaign_type);
+            appendCell(row, campaign.target_referrals);
+            appendCell(row, campaign.participant_count);
+            appendCell(row, new Date(campaign.start_date).toLocaleString());
+            appendCell(row, new Date(campaign.end_date).toLocaleString());
+            appendCell(row, campaign.status);
+            const actions = row.insertCell();
+            if (campaign.status === "draft" || campaign.status === "active") {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = campaign.status === "draft" ? "Activate" : "Complete";
+                button.addEventListener("click", async () => {
+                    const nextStatus = campaign.status === "draft" ? "active" : "completed";
+                    button.disabled = true;
+                    const { error } = await supabaseClient.rpc("admin_update_ambassador_campaign_status", {
+                        p_campaign_id: campaign.id,
+                        p_status: nextStatus
+                    });
+                    if (error) {
+                        button.disabled = false;
+                        setMessage("campaignMessage", error.message, true);
+                        return;
+                    }
+                    await loadCampaigns();
+                });
+                actions.appendChild(button);
+            } else {
+                actions.textContent = "—";
+            }
+        });
+    }
+
+    function populateLeaderboardCampaigns() {
+        const select = document.getElementById("leaderboardCampaign");
+        const selected = select.value;
+        select.replaceChildren(new Option("Choose a campaign", ""));
+        campaigns.forEach(campaign => {
+            const option = new Option(`${campaign.title} (${campaign.status})`, campaign.id);
+            select.add(option);
+        });
+        if (campaigns.some(campaign => campaign.id === selected)) select.value = selected;
+        if (!select.value && campaigns.length) {
+            const available = campaigns.find(item => ["active", "completed"].includes(item.status)) || campaigns[0];
+            select.value = available.id;
+        }
+        loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+        const campaignId = document.getElementById("leaderboardCampaign").value;
+        const body = document.getElementById("leaderboardTable");
+        body.replaceChildren();
+        if (!campaignId) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 6;
+            cell.textContent = "Choose a campaign to view its leaderboard.";
+            return;
+        }
+        const { data, error } = await supabaseClient.rpc("get_ambassador_campaign_leaderboard", {
+            p_campaign_id: campaignId
+        });
+        if (error) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 6;
+            cell.textContent = `Unable to load leaderboard: ${error.message}`;
+            return;
+        }
+        if (!data?.length) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 6;
+            cell.textContent = "No ambassador registrations are recorded for this campaign yet.";
+            return;
+        }
+        data.forEach(item => {
+            const row = body.insertRow();
+            appendCell(row, item.rank_position);
+            appendCell(row, item.ambassador_code);
+            appendCell(row, item.institution);
+            appendCell(row, item.total_referrals);
+            appendCell(row, item.qualified_referrals);
+            appendCell(row, item.points_earned);
+        });
+    }
+
+    document.getElementById("campaignForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = document.getElementById("createCampaignButton");
+        const startDate = new Date(document.getElementById("campaignStart").value);
+        const endDate = new Date(document.getElementById("campaignEnd").value);
+        const target = Number(document.getElementById("campaignTarget").value);
+        const points = Number(document.getElementById("campaignPoints").value);
+        if (!Number.isInteger(target) || target < 1 || !Number.isInteger(points) || points < 0 ||
+            !Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime()) || endDate <= startDate) {
+            setMessage("campaignFormMessage", "Enter a valid title, target, points, and date range.", true);
+            return;
+        }
+        button.disabled = true;
+        button.textContent = "Creating campaign...";
+        const { data, error } = await supabaseClient.rpc("admin_create_ambassador_campaign", {
+            p_title: document.getElementById("campaignTitle").value.trim(),
+            p_description: document.getElementById("campaignDescription").value.trim() || null,
+            p_campaign_type: document.getElementById("campaignType").value,
+            p_target_referrals: target,
+            p_points_per_referral: points,
+            p_start_date: startDate.toISOString(),
+            p_end_date: endDate.toISOString(),
+            p_first_prize: document.getElementById("firstPrize").value.trim() || null,
+            p_second_prize: document.getElementById("secondPrize").value.trim() || null,
+            p_third_prize: document.getElementById("thirdPrize").value.trim() || null,
+            p_status: document.getElementById("campaignStatus").value
+        });
+        button.disabled = false;
+        button.textContent = "Create campaign";
+        if (error) {
+            setMessage("campaignFormMessage", error.message, true);
+            return;
+        }
+        setMessage("campaignFormMessage", `Campaign created (${data}).`);
+        document.getElementById("campaignForm").reset();
+        await loadCampaigns();
+    });
+
+    document.getElementById("refreshCampaigns").addEventListener("click", loadCampaigns);
+    document.getElementById("leaderboardCampaign").addEventListener("change", loadLeaderboard);
+    initializeCampaigns();
+</script>
+</body>
+</html>

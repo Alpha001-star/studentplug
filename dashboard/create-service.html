@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sell Your Skills | StudentPlug</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f4f8f5;
+            font-family: Arial, sans-serif;
+            color: #173b28;
+        }
+
+        .page-container {
+            max-width: 1150px;
+            margin: auto;
+            padding: 35px 20px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: #87948b;
+            font-size: 14px;
+        }
+
+        .page-header a {
+            background: #159447;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .form-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .form-card,
+        .information-card {
+            background: white;
+            padding: 27px;
+            border-radius: 12px;
+            border: 1px solid #e6eee8;
+        }
+
+        .form-card h2 {
+            margin-bottom: 8px;
+        }
+
+        .form-intro {
+            color: #87948b;
+            font-size: 13px;
+            margin-bottom: 27px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 9px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            border: 1px solid #dfe8e1;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 14px;
+            outline: none;
+            color: #173b28;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #159447;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .price-preview {
+            padding: 17px;
+            background: #edf8f0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .price-preview strong {
+            color: #159447;
+            font-size: 17px;
+        }
+
+        #formMessage {
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        #publishButton {
+            width: 100%;
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #publishButton:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .information-card h3 {
+            margin-bottom: 23px;
+        }
+
+        .tip {
+            margin-bottom: 22px;
+        }
+
+        .tip strong {
+            font-size: 13px;
+        }
+
+        .tip p {
+            color: #87948b;
+            font-size: 12px;
+            line-height: 1.7;
+            margin-top: 7px;
+        }
+
+        @media(max-width: 800px) {
+            .form-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 550px) {
+            .page-container {
+                padding: 20px 12px;
+            }
+
+            .page-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .form-card {
+                padding: 19px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page-container">
+    <header class="page-header">
+        <div>
+            <h1>Sell Your Skills</h1>
+            <p>Turn your talent into an opportunity to earn.</p>
+        </div>
+
+        <a href="index.html">Dashboard</a>
+    </header>
+
+    <div class="form-layout">
+        <main class="form-card">
+            <h2>Create a Service</h2>
+
+            <p class="form-intro">
+                Tell customers what you can do and how much you charge.
+            </p>
+
+            <form id="serviceForm">
+                <div class="form-group">
+                    <label for="serviceTitle">
+                        Service Title
+                    </label>
+
+                    <input
+                        type="text"
+                        id="serviceTitle"
+                        maxlength="100"
+                        placeholder="e.g. I will design a professional business logo"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="serviceCategory">
+                        Category
+                    </label>
+
+                    <select id="serviceCategory" required>
+                        <option value="">Select a category</option>
+                        <option value="Graphic Design">Graphic Design</option>
+                        <option value="Web Development">Web Development</option>
+                        <option value="Video Editing">Video Editing</option>
+                        <option value="Writing">Writing & Content</option>
+                        <option value="Tutoring">Tutoring</option>
+                        <option value="Digital Marketing">Digital Marketing</option>
+                        <option value="Photography">Photography</option>
+                        <option value="Virtual Assistance">Virtual Assistance</option>
+                        <option value="Data Entry">Data Entry</option>
+                        <option value="Other">Other Services</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="serviceDescription">
+                        Service Description
+                    </label>
+
+                    <textarea
+                        id="serviceDescription"
+                        maxlength="3000"
+                        placeholder="Explain what you offer, what customers will receive and why they should choose you..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="servicePrice">
+                            Price (₦)
+                        </label>
+
+                        <input
+                            type="number"
+                            id="servicePrice"
+                            min="100"
+                            max="1000000"
+                            step="1"
+                            placeholder="5000"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deliveryDays">
+                            Delivery Time
+                        </label>
+
+                        <select id="deliveryDays">
+                            <option value="1">1 Day</option>
+                            <option value="2">2 Days</option>
+                            <option value="3" selected>3 Days</option>
+                            <option value="5">5 Days</option>
+                            <option value="7">7 Days</option>
+                            <option value="14">14 Days</option>
+                            <option value="30">30 Days</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="revisions">
+                        Revisions Included
+                    </label>
+
+                    <select id="revisions">
+                        <option value="0">No revisions</option>
+                        <option value="1" selected>1 Revision</option>
+                        <option value="2">2 Revisions</option>
+                        <option value="3">3 Revisions</option>
+                        <option value="5">5 Revisions</option>
+                    </select>
+                </div>
+
+                <div class="price-preview">
+                    Your service price:
+                    <strong id="pricePreview">₦0</strong>
+                </div>
+
+                <div id="formMessage"></div>
+
+                <button type="submit" id="publishButton">
+                    Publish Service
+                </button>
+            </form>
+        </main>
+
+        <aside class="information-card">
+            <h3>Tips for selling successfully</h3>
+
+            <div class="tip">
+                <strong>1. Use a clear title</strong>
+                <p>Tell customers exactly what you offer.</p>
+            </div>
+
+            <div class="tip">
+                <strong>2. Explain your service</strong>
+                <p>Describe what customers will receive.</p>
+            </div>
+
+            <div class="tip">
+                <strong>3. Set a fair price</strong>
+                <p>Consider the time and effort involved.</p>
+            </div>
+
+            <div class="tip">
+                <strong>4. Deliver quality work</strong>
+                <p>Good customer experiences can lead to repeat orders.</p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let serviceSeller = null;
+
+    async function initializeServiceForm() {
+        const message = document.getElementById("formMessage");
+
+        if (!supabaseClient) {
+            message.textContent = "Unable to connect. Refresh the page and try again.";
+            message.style.color = "#c0392b";
+            document.getElementById("publishButton").disabled = true;
+            return;
+        }
+
+        const {
+            data: { session },
+            error
+        } = await supabaseClient.auth.getSession();
+
+        if (error) {
+            message.textContent = `Unable to verify your session: ${error.message}`;
+            message.style.color = "#c0392b";
+            return;
+        }
+
+        if (!session) {
+            location.href = "../login.html";
+            return;
+        }
+
+        serviceSeller = session.user;
+
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", serviceSeller.id)
+                .single();
+
+        if (profileError) {
+            message.textContent = `Unable to verify your account: ${profileError.message}`;
+            message.style.color = "#c0392b";
+            return;
+        }
+
+        if (!profile || profile.role !== "student") {
+            alert("Only student accounts can sell services.");
+            location.href = "index.html";
+        }
+    }
+
+    const priceInput = document.getElementById("servicePrice");
+
+    priceInput.addEventListener("input", () => {
+        const price = Number(priceInput.value) || 0;
+
+        document.getElementById("pricePreview").textContent =
+            new Intl.NumberFormat("en-NG", {
+                style: "currency",
+                currency: "NGN",
+                maximumFractionDigits: 0
+            }).format(price);
+    });
+
+    document.getElementById("serviceForm")
+        .addEventListener("submit", async event => {
+            event.preventDefault();
+
+            if (!serviceSeller) return;
+
+            const button = document.getElementById("publishButton");
+            const message = document.getElementById("formMessage");
+
+            const title = document.getElementById("serviceTitle")
+                .value.trim();
+
+            const category = document.getElementById("serviceCategory")
+                .value;
+
+            const description = document.getElementById("serviceDescription")
+                .value.trim();
+
+            const price = Number(priceInput.value);
+
+            const deliveryDays = Number(
+                document.getElementById("deliveryDays").value
+            );
+
+            const revisions = Number(
+                document.getElementById("revisions").value
+            );
+
+            if (!Number.isSafeInteger(price) || price < 100 || price > 1000000) {
+                message.textContent = "Enter a valid price between ₦100 and ₦1,000,000.";
+                message.style.color = "#c0392b";
+                return;
+            }
+
+            if (title.length < 5 || !category || description.length < 20) {
+                message.textContent =
+                    "Please complete all required fields. Your description must contain at least 20 characters.";
+                message.style.color = "#c0392b";
+                return;
+            }
+
+            if (!Number.isInteger(deliveryDays) || deliveryDays < 1 || deliveryDays > 30) {
+                message.textContent = "Choose a valid delivery time.";
+                message.style.color = "#c0392b";
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = "Publishing...";
+
+            try {
+                const { error } = await supabaseClient
+                    .from("services")
+                    .insert({
+                        seller_id: serviceSeller.id,
+                        title,
+                        category,
+                        description,
+                        price,
+                        delivery_days: deliveryDays,
+                        revisions,
+                        status: "active"
+                    });
+
+                if (error) {
+                    throw error;
+                }
+
+                message.textContent = "Your service has been published successfully!";
+                message.style.color = "#159447";
+
+                document.getElementById("serviceForm").reset();
+                document.getElementById("pricePreview").textContent = "₦0";
+            } catch (error) {
+                message.textContent = error.message || "Unable to publish your service.";
+                message.style.color = "#c0392b";
+            } finally {
+                button.disabled = false;
+                button.textContent = "Publish Service";
+            }
+        });
+
+    initializeServiceForm();
+</script>
+</body>
+</html>

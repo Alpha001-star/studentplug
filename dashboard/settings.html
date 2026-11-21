@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings | StudentPlug</title>
+    <script src="theme.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f5f8f6; font-family: Arial, sans-serif; color: #263b2e; }
+        .settings-container { max-width: 850px; margin: 40px auto; padding: 20px; }
+        .settings-header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 30px; }
+        .settings-header h1 { color: #103d28; margin-bottom: 8px; }
+        .settings-header p { color: #78847c; }
+        .settings-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .settings-card { background: white; border: 1px solid #e7eee9; border-radius: 12px; padding: 28px; margin-bottom: 22px; }
+        .settings-card h2 { color: #103d28; font-size: 19px; margin-bottom: 22px; }
+        .settings-card label { display: block; font-size: 13px; font-weight: bold; margin: 17px 0 8px; }
+        .settings-card input, .settings-card select { width: 100%; padding: 13px; border: 1px solid #dfe7e1; border-radius: 7px; outline: none; font-size: 14px; }
+        .settings-card input:focus, .settings-card select:focus { border-color: #159447; }
+        .settings-card input:disabled { background: #f1f4f2; color: #777; }
+        .settings-card button { width: 100%; padding: 14px; margin-top: 24px; background: #159447; border: none; border-radius: 7px; color: white; font-weight: bold; cursor: pointer; }
+        .settings-card button:disabled { opacity: .6; cursor: wait; }
+        #profileMessage, #passwordMessage { font-size: 13px; margin-top: 12px; }
+        .danger-card button { background: #d93636; }
+        .danger-card p { color: #777; font-size: 14px; }
+        .theme-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+        .theme-row p { color: #78847c; margin-top: 5px; }
+        .theme-toggle { width: auto !important; min-width: 130px; margin: 0 !important; background: #103d28 !important; }
+        .theme-toggle.light { background: #159447 !important; }
+        @media (max-width: 600px) {
+            .settings-container { margin: 15px auto; padding: 15px; }
+            .settings-card { padding: 20px; }
+            .settings-header { align-items: flex-start; flex-direction: column; }
+            .theme-row { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<main class="settings-container">
+    <header class="settings-header">
+        <div><h1>Account Settings</h1><p>Manage your StudentPlug account.</p></div>
+        <a href="index.html" id="settingsDashboardLink">← Dashboard</a>
+    </header>
+
+    <section class="settings-card">
+        <h2>Appearance</h2>
+        <div class="theme-row">
+            <div><strong>Dark mode</strong><p>Switch every StudentPlug page to the selected theme.</p></div>
+            <button type="button" id="themeToggle" class="theme-toggle">Switch to Dark</button>
+        </div>
+    </section>
+
+    <section class="settings-card">
+        <h2>Personal Information</h2>
+        <form id="profileForm">
+            <label for="fullName">Full Name</label><input type="text" id="fullName" required>
+            <label for="email">Email Address</label><input type="email" id="email" disabled>
+            <label for="phone">Phone Number</label><input type="tel" id="phone" placeholder="Enter phone number">
+            <label for="accountRole">Account Type</label><input type="text" id="accountRole" disabled>
+            <div id="studentFields">
+                <label for="university">University</label><input type="text" id="university">
+                <label for="department">Department</label><input type="text" id="department">
+                <label for="level">Academic Level</label>
+                <select id="level">
+                    <option value="">Select level</option>
+                    <option value="100 Level">100 Level</option><option value="200 Level">200 Level</option>
+                    <option value="300 Level">300 Level</option><option value="400 Level">400 Level</option>
+                    <option value="500 Level">500 Level</option><option value="Graduate">Graduate</option>
+                </select>
+            </div>
+            <div id="employerFields" hidden>
+                <label for="companyName">Company Name</label><input type="text" id="companyName">
+            </div>
+            <button type="submit" id="saveProfile">Save Changes</button>
+            <p id="profileMessage"></p>
+        </form>
+    </section>
+
+    <section class="settings-card">
+        <h2>Change Password</h2>
+        <form id="passwordForm">
+            <label for="newPassword">New Password</label><input type="password" id="newPassword" minlength="8" required>
+            <label for="confirmPassword">Confirm New Password</label><input type="password" id="confirmPassword" minlength="8" required>
+            <button type="submit">Update Password</button><p id="passwordMessage"></p>
+        </form>
+    </section>
+
+    <section class="settings-card danger-card">
+        <h2>Account Actions</h2><p>Sign out of your StudentPlug account.</p>
+        <button id="logoutButton">Sign Out</button>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let settingsUser = null;
+    let settingsRole = null;
+    const profileForm = document.getElementById("profileForm");
+    const passwordForm = document.getElementById("passwordForm");
+
+    function updateThemeButton() {
+        const button = document.getElementById("themeToggle");
+        const isDark = window.getStudentPlugTheme() === "dark";
+        button.textContent = isDark ? "Switch to Light" : "Switch to Dark";
+        button.classList.toggle("light", !isDark);
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+        window.toggleStudentPlugTheme();
+        updateThemeButton();
+    });
+    window.addEventListener("studentplug-themechange", updateThemeButton);
+    updateThemeButton();
+
+    async function initializeSettings() {
+        if (!supabaseClient) {
+            document.getElementById("profileMessage").textContent =
+                "Unable to connect to Supabase.";
+            return;
+        }
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error || !data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+        settingsUser = data.session.user;
+        await loadAccountInformation();
+    }
+
+    async function loadAccountInformation() {
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("full_name,email,phone,role,university,department,level,company_name")
+            .eq("id", settingsUser.id)
+            .single();
+        if (error) {
+            alert("Unable to load account information.");
+            return;
+        }
+        settingsRole = data.role;
+        const dashboardLink = document.getElementById("settingsDashboardLink");
+        if (settingsRole === "employer") {
+            dashboardLink.href = "employer.html";
+            dashboardLink.textContent = "← Employer Dashboard";
+        }
+        document.getElementById("fullName").value = data.full_name || "";
+        document.getElementById("email").value = data.email || settingsUser.email || "";
+        document.getElementById("phone").value = data.phone || "";
+        document.getElementById("accountRole").value = data.role;
+        if (data.role === "student") {
+            document.getElementById("studentFields").hidden = false;
+            document.getElementById("employerFields").hidden = true;
+            document.getElementById("university").value = data.university || "";
+            document.getElementById("department").value = data.department || "";
+            document.getElementById("level").value = data.level || "";
+        } else if (data.role === "employer") {
+            document.getElementById("studentFields").hidden = true;
+            document.getElementById("employerFields").hidden = false;
+            document.getElementById("companyName").value = data.company_name || "";
+        }
+    }
+
+    profileForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = document.getElementById("saveProfile");
+        const message = document.getElementById("profileMessage");
+        const updates = {
+            full_name: document.getElementById("fullName").value.trim(),
+            phone: document.getElementById("phone").value.trim()
+        };
+        if (!updates.full_name) {
+            message.textContent = "Full name is required.";
+            message.style.color = "#d93636";
+            return;
+        }
+        if (settingsRole === "student") {
+            updates.university = document.getElementById("university").value.trim();
+            updates.department = document.getElementById("department").value.trim();
+            updates.level = document.getElementById("level").value;
+        } else if (settingsRole === "employer") {
+            updates.company_name = document.getElementById("companyName").value.trim();
+        }
+        button.disabled = true;
+        const { error } = await supabaseClient
+            .from("profiles")
+            .update(updates)
+            .eq("id", settingsUser.id);
+        message.textContent = error
+            ? "Unable to update profile: " + error.message
+            : "Your information has been updated successfully.";
+        message.style.color = error ? "#d93636" : "#159447";
+        button.disabled = false;
+    });
+
+    passwordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const newPassword = document.getElementById("newPassword").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
+        const message = document.getElementById("passwordMessage");
+        if (newPassword !== confirmPassword) {
+            message.textContent = "Passwords do not match.";
+            message.style.color = "#d93636";
+            return;
+        }
+        const button = passwordForm.querySelector("button");
+        button.disabled = true;
+        const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+        message.textContent = error ? error.message : "Password updated successfully.";
+        message.style.color = error ? "#d93636" : "#159447";
+        if (!error) passwordForm.reset();
+        button.disabled = false;
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+        if (!confirm("Are you sure you want to sign out?")) return;
+        await supabaseClient.auth.signOut();
+        window.location.href = "../login.html";
+    });
+
+    initializeSettings();
+</script>
+</body>
+</html>

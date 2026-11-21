@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Campaigns | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; color: #173d29; font-family: Arial, sans-serif; }
+        main { max-width: 1150px; margin: 35px auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 25px; }
+        header p { color: #77847c; margin-top: 6px; }
+        header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+        .summary > div, .section { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .summary > div { padding: 20px; }
+        .summary span, .summary p { color: #77847c; }
+        .summary strong { display: block; color: #159447; font-size: 27px; margin-top: 8px; }
+        .section { padding: 22px; margin-bottom: 20px; }
+        .campaign-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 15px; }
+        .campaign-card { border: 1px solid #e5ece7; border-radius: 10px; padding: 18px; }
+        .campaign-card h3 { margin: 0 0 9px; }
+        .campaign-card p { color: #69786f; line-height: 1.6; margin: 8px 0; }
+        .prizes { padding: 10px; border-radius: 7px; background: #f3f8f4; }
+        button { padding: 11px 15px; border: 0; border-radius: 7px; background: #159447; color: white; font-weight: bold; cursor: pointer; }
+        button:hover { background: #103d28; }
+        .table-wrap { overflow-x: auto; margin-top: 14px; }
+        table { width: 100%; border-collapse: collapse; min-width: 650px; }
+        th, td { padding: 11px 9px; border-bottom: 1px solid #edf1ee; text-align: left; font-size: 13px; }
+        th { background: #f4f8f5; color: #506258; }
+        .progress-track { height: 9px; width: 100px; background: #e6eee8; border-radius: 9px; overflow: hidden; }
+        .progress-bar { height: 100%; background: #159447; }
+        #campaignDashboardMessage { min-height: 20px; color: #176a38; }
+        @media (max-width: 700px) { main { padding: 13px; } header { align-items: flex-start; flex-direction: column; } .summary { grid-template-columns: 1fr; } .campaign-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><h1>Campus Campaigns</h1><p>Compete, earn points and represent your university.</p></div>
+        <a href="ambassador-dashboard.html">← Ambassador Dashboard</a>
+    </header>
+    <section class="summary" aria-label="Your campaign statistics">
+        <div><span>🚀</span><p>Active campaigns</p><strong id="activeCampaignCount">0</strong></div>
+        <div><span>⭐</span><p>Your campaign points</p><strong id="myCampaignPoints">0</strong></div>
+        <div><span>👥</span><p>Qualified referrals</p><strong id="myQualifiedReferrals">0</strong></div>
+    </section>
+    <section class="section">
+        <h2>Available campaigns</h2>
+        <div id="campaignList" class="campaign-grid">Loading campaigns...</div>
+    </section>
+    <section class="section">
+        <h2>🏆 Campaign leaderboard</h2>
+        <p id="selectedCampaignName">Select a campaign to view its leaderboard.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Position</th><th>Ambassador code</th><th>University</th><th>Qualified referrals</th><th>Points</th><th>Progress</th></tr></thead>
+                <tbody id="campaignLeaderboard"><tr><td colspan="6">Select a campaign above.</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+    <p id="campaignDashboardMessage" role="status" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJDT0O4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let campaigns = [];
+
+    function showMessage(text, isError = false) {
+        const element = document.getElementById("campaignDashboardMessage");
+        element.textContent = text;
+        element.style.color = isError ? "#a53d3d" : "#176a38";
+    }
+
+    async function initializeCampaignDashboard() {
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) {
+            showMessage(`Unable to verify your session: ${sessionError.message}`, true);
+            return;
+        }
+        if (!session) {
+            window.location.href = "../login.html";
+            return;
+        }
+        const { error: ambassadorError } = await supabaseClient.rpc("get_campus_ambassador_dashboard");
+        if (ambassadorError) {
+            showMessage("This page is available to approved ambassadors only.", true);
+            return;
+        }
+        const [campaignResult, statsResult] = await Promise.all([
+            supabaseClient.rpc("get_active_ambassador_campaigns"),
+            supabaseClient.rpc("get_my_ambassador_campaign_stats")
+        ]);
+        if (campaignResult.error) {
+            showMessage(`Unable to load campaigns: ${campaignResult.error.message}`, true);
+            return;
+        }
+        if (statsResult.error) {
+            showMessage(`Unable to load your campaign statistics: ${statsResult.error.message}`, true);
+            return;
+        }
+        campaigns = campaignResult.data || [];
+        document.getElementById("activeCampaignCount").textContent = String(campaigns.length);
+        document.getElementById("myCampaignPoints").textContent =
+            String(statsResult.data.campaign_points || 0);
+        document.getElementById("myQualifiedReferrals").textContent =
+            String(statsResult.data.qualified_referrals || 0);
+        renderCampaigns();
+        showMessage("Your campaign dashboard is ready.");
+    }
+
+    function renderCampaigns() {
+        const container = document.getElementById("campaignList");
+        container.replaceChildren();
+        if (!campaigns.length) {
+            container.textContent = "No active campaigns at the moment. Check back soon!";
+            return;
+        }
+        campaigns.forEach(campaign => {
+            const card = document.createElement("article");
+            card.className = "campaign-card";
+            const title = document.createElement("h3");
+            title.textContent = campaign.title;
+            const description = document.createElement("p");
+            description.textContent = campaign.description || "Join this StudentPlug campaign and represent your campus.";
+            const target = document.createElement("p");
+            target.textContent = `Target: ${campaign.target_referrals} qualified referrals`;
+            const points = document.createElement("p");
+            points.textContent = `Points per qualified referral: ${campaign.points_per_referral}`;
+            const prizes = document.createElement("p");
+            prizes.className = "prizes";
+            prizes.textContent = `First: ${campaign.first_prize || "To be announced"} · Second: ${campaign.second_prize || "To be announced"} · Third: ${campaign.third_prize || "To be announced"}`;
+            const ends = document.createElement("p");
+            ends.textContent = `Ends: ${new Date(campaign.end_date).toLocaleDateString()}`;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "View leaderboard";
+            button.addEventListener("click", () => loadLeaderboard(campaign));
+            card.append(title, description, target, points, prizes, ends, button);
+            container.appendChild(card);
+        });
+    }
+
+    async function loadLeaderboard(campaign) {
+        const name = document.getElementById("selectedCampaignName");
+        const body = document.getElementById("campaignLeaderboard");
+        name.textContent = `${campaign.title} — Leaderboard`;
+        body.replaceChildren();
+        const { data, error } = await supabaseClient.rpc("get_ambassador_campaign_leaderboard", {
+            p_campaign_id: campaign.id
+        });
+        if (error) {
+            showMessage(`Unable to load leaderboard: ${error.message}`, true);
+            addLeaderboardMessage(body, "Unable to load leaderboard.");
+            return;
+        }
+        if (!data?.length) {
+            addLeaderboardMessage(body, "No campaign activity recorded yet.");
+            return;
+        }
+        data.forEach(item => {
+            const row = body.insertRow();
+            appendCell(row, `#${item.rank_position}`);
+            appendCell(row, item.ambassador_code);
+            appendCell(row, item.institution);
+            appendCell(row, item.qualified_referrals);
+            appendCell(row, item.points_earned);
+            const progressCell = row.insertCell();
+            const target = Number(item.target_referrals) || 0;
+            const progress = target > 0
+                ? Math.min(100, Math.round(Number(item.qualified_referrals) * 100 / target))
+                : 0;
+            const track = document.createElement("div");
+            track.className = "progress-track";
+            track.setAttribute("role", "progressbar");
+            track.setAttribute("aria-valuemin", "0");
+            track.setAttribute("aria-valuemax", "100");
+            track.setAttribute("aria-valuenow", String(progress));
+            const bar = document.createElement("div");
+            bar.className = "progress-bar";
+            bar.style.width = `${progress}%`;
+            track.appendChild(bar);
+            progressCell.append(track, document.createTextNode(` ${progress}%`));
+        });
+    }
+
+    function appendCell(row, value) {
+        const cell = row.insertCell();
+        cell.textContent = String(value ?? "—");
+        return cell;
+    }
+
+    function addLeaderboardMessage(body, text) {
+        const row = body.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 6;
+        cell.textContent = text;
+    }
+
+    initializeCampaignDashboard();
+</script>
+</body>
+</html>

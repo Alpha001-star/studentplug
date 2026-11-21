@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Notifications | StudentPlug</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f6f9f7;
+            font-family: Arial, sans-serif;
+        }
+
+        .notification-container {
+            max-width: 950px;
+            margin: auto;
+            padding: 40px 20px;
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .notification-header h1 {
+            color: #103d28;
+            margin-bottom: 8px;
+        }
+
+        .notification-header p {
+            color: #718078;
+        }
+
+        .notification-header button {
+            background: #159447;
+            color: white;
+            border: none;
+            padding: 12px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .notification-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .notification-tabs button {
+            border: 1px solid #e0e9e2;
+            padding: 10px 20px;
+            background: white;
+            color: #173b28;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .notification-tabs button.active {
+            background: #159447;
+            color: white;
+        }
+
+        .notification-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #e8eee9;
+        }
+
+        .notification-item.unread {
+            border-left: 4px solid #159447;
+            background: #f0faf3;
+        }
+
+        .notification-item h3 {
+            color: #103d28;
+            font-size: 15px;
+            margin-bottom: 7px;
+        }
+
+        .notification-item p {
+            color: #718078;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .notification-item small {
+            color: #9aa49e;
+        }
+
+        .notification-item button {
+            border: none;
+            background: transparent;
+            color: #159447;
+            cursor: pointer;
+        }
+
+        .notification-icon {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            flex: 0 0 38px;
+            border-radius: 50%;
+            background: #edf7f0;
+            font-size: 18px;
+        }
+
+        .empty-notifications {
+            background: white;
+            text-align: center;
+            padding: 50px 20px;
+            border-radius: 10px;
+            color: #718078;
+        }
+
+        .notification-error {
+            margin: 0;
+            padding: 14px 16px;
+            border: 1px solid #f1cdcd;
+            border-radius: 8px;
+            background: #fff0f0;
+            color: #9c2d2d;
+        }
+
+        @media(max-width: 600px) {
+            .notification-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="notification-container">
+
+    <header class="notification-header">
+        <div>
+            <h1>Notifications</h1>
+            <p>Stay updated with everything happening on StudentPlug.</p>
+        </div>
+
+        <button id="markAllRead" disabled>Mark all as read</button>
+    </header>
+
+    <div class="notification-tabs">
+        <button class="active" data-filter="all">All</button>
+        <button data-filter="unread">Unread</button>
+    </div>
+
+    <div id="notificationList">
+        <p>Loading notifications...</p>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="notification-badge.js"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseConfigured =
+        SUPABASE_URL.startsWith("https://") &&
+        SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" &&
+        SUPABASE_KEY.trim().length > 0 &&
+        SUPABASE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY";
+    const supabaseClient =
+        supabaseConfigured && window.supabase
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+
+    let notificationUser = null;
+    let notificationFilter = "all";
+    let notificationChannel = null;
+    let notificationsTableMissing = false;
+
+    function notificationErrorMessage(error) {
+        if (error?.code === "PGRST205" || error?.code === "42P01") {
+            return "Notifications are unavailable because public.notifications is not configured in Supabase. Apply supabase/notifications.sql, then reload.";
+        }
+        return error?.message || "Unable to load notifications. Please try again.";
+    }
+
+    function showNotificationError(container, error) {
+        const notice = document.createElement("p");
+        notice.className = "notification-error";
+        notice.setAttribute("role", "alert");
+        notice.textContent = notificationErrorMessage(error);
+        container.replaceChildren(notice);
+    }
+
+    async function initializeNotifications() {
+        const container = document.getElementById("notificationList");
+
+        if (!supabaseClient) {
+            container.textContent = "Notifications are unavailable because Supabase is not configured.";
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error) {
+            console.error("Unable to check notification session:", error);
+            showNotificationError(container, error);
+            return;
+        }
+
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        notificationUser = data.session.user;
+
+        await loadNotifications();
+
+        if (!notificationsTableMissing) {
+            subscribeToNotifications();
+        }
+    }
+
+
+    async function loadNotifications() {
+        let query = supabaseClient
+            .from("notifications")
+            .select("*")
+            .eq("user_id", notificationUser.id)
+            .order("created_at", { ascending: false })
+            .limit(100);
+
+        if (notificationFilter === "unread") {
+            query = query.eq("is_read", false);
+        }
+
+        const { data, error } = await query;
+
+        const container = document.getElementById("notificationList");
+
+        container.replaceChildren();
+
+        if (error) {
+            console.error("Unable to load notifications:", error);
+            notificationsTableMissing =
+                error.code === "PGRST205" || error.code === "42P01";
+            document.getElementById("markAllRead").disabled =
+                notificationsTableMissing;
+            showNotificationError(container, error);
+            return;
+        }
+        notificationsTableMissing = false;
+        document.getElementById("markAllRead").disabled = false;
+
+        if (!data.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-notifications";
+            empty.textContent = "You're all caught up!";
+            container.appendChild(empty);
+            return;
+        }
+
+        data.forEach(notification => {
+            const item = document.createElement("div");
+            const icon = document.createElement("span");
+            icon.className = "notification-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = getNotificationIcon(notification.event_type);
+
+            item.className = notification.is_read
+                ? "notification-item"
+                : "notification-item unread";
+
+            const content = document.createElement("div");
+
+            const title = document.createElement("h3");
+            title.textContent = notification.title;
+
+            const message = document.createElement("p");
+            message.textContent = notification.message;
+
+            const date = document.createElement("small");
+            date.textContent = new Date(
+                notification.created_at
+            ).toLocaleString();
+
+            content.append(title, message, date);
+
+            item.append(icon, content);
+
+            if (!notification.is_read) {
+                const button = document.createElement("button");
+
+                button.textContent = "Mark read";
+
+                button.addEventListener("click", async () => {
+                    const { error } = await supabaseClient
+                        .from("notifications")
+                        .update({ is_read: true })
+                        .eq("id", notification.id)
+                        .eq("user_id", notificationUser.id);
+
+                    if (error) {
+                        alert(notificationErrorMessage(error));
+                        return;
+                    }
+
+                    await loadNotifications();
+                });
+
+                item.appendChild(button);
+            }
+
+            container.appendChild(item);
+        });
+    }
+
+
+    async function markAllNotificationsRead() {
+        const { error } = await supabaseClient
+            .from("notifications")
+            .update({ is_read: true })
+            .eq("user_id", notificationUser.id)
+            .eq("is_read", false);
+
+        if (error) {
+            alert(notificationErrorMessage(error));
+            return;
+        }
+
+        await loadNotifications();
+    }
+
+
+    function subscribeToNotifications() {
+        notificationChannel = supabaseClient
+            .channel(`notifications-${notificationUser.id}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "notifications",
+                    filter: `user_id=eq.${notificationUser.id}`
+                },
+                () => loadNotifications()
+            )
+            .subscribe();
+    }
+
+
+    document.querySelectorAll(".notification-tabs button")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".notification-tabs button")
+                    .forEach(tab => tab.classList.remove("active"));
+
+                button.classList.add("active");
+
+                notificationFilter = button.dataset.filter;
+
+                loadNotifications();
+            });
+        });
+
+
+    document.getElementById("markAllRead")
+        .addEventListener("click", markAllNotificationsRead);
+
+
+    initializeNotifications();
+
+    window.addEventListener("beforeunload", () => {
+        if (notificationChannel) {
+            supabaseClient.removeChannel(notificationChannel);
+        }
+    });
+</script>
+
+</body>
+</html>

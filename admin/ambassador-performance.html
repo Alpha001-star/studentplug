@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambassador Performance | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; color: #173d29; font-family: Arial, sans-serif; }
+        main { max-width: 1250px; margin: 35px auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 25px; }
+        header p, .panel p { color: #77847c; margin-top: 6px; }
+        header nav { display: flex; flex-wrap: wrap; gap: 14px; }
+        header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .stat, .panel { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .stat { padding: 20px; }
+        .stat span { color: #77847c; font-size: 13px; }
+        .stat strong { display: block; color: #159447; font-size: 27px; margin-top: 10px; }
+        .panel { padding: 22px; margin-bottom: 20px; }
+        .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .filters { display: grid; grid-template-columns: 1fr 200px auto; gap: 10px; margin: 20px 0; }
+        input, select { min-width: 0; padding: 11px; border: 1px solid #dce6df; border-radius: 7px; background: white; }
+        button { padding: 11px 15px; border: 0; border-radius: 7px; background: #159447; color: white; font-weight: bold; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 760px; }
+        th, td { padding: 12px 10px; border-bottom: 1px solid #edf1ee; text-align: left; }
+        th { background: #f4f8f5; color: #506258; font-size: 12px; }
+        td { font-size: 13px; }
+        .status { display: inline-block; padding: 6px 9px; border-radius: 16px; background: #e8f7ed; color: #176a38; text-transform: capitalize; }
+        .status.suspended { background: #fff0e8; color: #a44c24; }
+        #performanceMessage { min-height: 20px; color: #176a38; }
+        @media (max-width: 750px) { main { padding: 13px; } .stats { grid-template-columns: repeat(2, 1fr); } header, .panel-heading { align-items: flex-start; flex-direction: column; } .filters { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><h1>Ambassador Performance Centre</h1><p>Referral totals and leaderboard use email-confirmed student registrations as qualified referrals.</p></div>
+        <nav aria-label="Ambassador administration">
+            <a href="ambassadors.html">Ambassador Management</a>
+            <a href="ambassador-campaigns.html">Campaign Centre</a>
+            <a href="index.html">Admin Dashboard</a>
+        </nav>
+    </header>
+    <section class="stats" aria-label="Performance totals">
+        <div class="stat"><span>Total ambassadors</span><strong id="totalAmbassadors">0</strong></div>
+        <div class="stat"><span>Total registrations</span><strong id="totalAmbassadorReferrals">0</strong></div>
+        <div class="stat"><span>Qualified referrals</span><strong id="totalQualifiedReferrals">0</strong></div>
+        <div class="stat"><span>Universities reached</span><strong id="totalUniversities">0</strong></div>
+    </section>
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Ambassador leaderboard</h2><p>Ranked by verified student referrals.</p></div><button id="refreshPerformance" type="button">Refresh</button></div>
+        <div class="filters">
+            <input id="performanceSearch" type="search" placeholder="Search ambassador, institution or code">
+            <select id="performanceStatus">
+                <option value="">All statuses</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+            </select>
+            <button id="exportPerformance" type="button">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Rank</th><th>Ambassador</th><th>Email</th><th>Institution</th><th>Code</th><th>Registrations</th><th>Qualified</th><th>Status</th></tr></thead>
+                <tbody id="performanceLeaderboard"><tr><td colspan="8">Loading performance data...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel">
+        <h2>University performance</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Institution</th><th>Ambassadors</th><th>Active</th><th>Registrations</th><th>Qualified</th></tr></thead>
+                <tbody id="universityPerformance"><tr><td colspan="5">Loading university statistics...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+    <p id="performanceMessage" role="status" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJDT0O4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let ambassadors = [];
+    let universities = [];
+
+    function showMessage(text, isError = false) {
+        const element = document.getElementById("performanceMessage");
+        element.textContent = text;
+        element.style.color = isError ? "#a53d3d" : "#176a38";
+    }
+
+    async function initializePerformance() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            showMessage(`Unable to verify your session: ${error.message}`, true);
+            return;
+        }
+        if (!session) {
+            window.location.href = "../login.html";
+            return;
+        }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles")
+            .select("role")
+            .eq("id", session.user.id)
+            .maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            window.location.href = "../login.html";
+            return;
+        }
+        await loadPerformance();
+    }
+
+    async function loadPerformance() {
+        showMessage("Loading performance information...");
+        const [ambassadorResult, universityResult] = await Promise.all([
+            supabaseClient.rpc("admin_get_ambassador_performance"),
+            supabaseClient.rpc("admin_get_ambassador_university_stats")
+        ]);
+        if (ambassadorResult.error || universityResult.error) {
+            showMessage(
+                ambassadorResult.error?.message || universityResult.error?.message || "Unable to load performance data.",
+                true
+            );
+            return;
+        }
+        ambassadors = ambassadorResult.data || [];
+        universities = universityResult.data || [];
+        document.getElementById("totalAmbassadors").textContent = String(ambassadors.length);
+        document.getElementById("totalAmbassadorReferrals").textContent =
+            String(ambassadors.reduce((sum, item) => sum + Number(item.total_referrals || 0), 0));
+        document.getElementById("totalQualifiedReferrals").textContent =
+            String(ambassadors.reduce((sum, item) => sum + Number(item.qualified_referrals || 0), 0));
+        document.getElementById("totalUniversities").textContent = String(universities.length);
+        renderLeaderboard();
+        renderUniversities();
+        showMessage("Performance data updated.");
+    }
+
+    function appendCell(row, value) {
+        const cell = row.insertCell();
+        cell.textContent = String(value ?? "—");
+        return cell;
+    }
+
+    function renderLeaderboard() {
+        const search = document.getElementById("performanceSearch").value.trim().toLowerCase();
+        const status = document.getElementById("performanceStatus").value;
+        const filtered = ambassadors.filter(item =>
+            [item.ambassador_name, item.ambassador_email, item.institution, item.ambassador_code]
+                .some(value => String(value || "").toLowerCase().includes(search)) &&
+            (!status || item.ambassador_status === status)
+        );
+        const body = document.getElementById("performanceLeaderboard");
+        body.replaceChildren();
+        if (!filtered.length) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 8;
+            cell.textContent = "No matching ambassadors found.";
+            return;
+        }
+        filtered.forEach((item, index) => {
+            const row = body.insertRow();
+            appendCell(row, `#${index + 1}`);
+            appendCell(row, item.ambassador_name);
+            appendCell(row, item.ambassador_email);
+            appendCell(row, item.institution);
+            appendCell(row, item.ambassador_code);
+            appendCell(row, item.total_referrals);
+            appendCell(row, item.qualified_referrals);
+            const statusCell = row.insertCell();
+            const badge = document.createElement("span");
+            badge.className = `status ${item.ambassador_status}`;
+            badge.textContent = String(item.ambassador_status);
+            statusCell.appendChild(badge);
+        });
+    }
+
+    function renderUniversities() {
+        const body = document.getElementById("universityPerformance");
+        body.replaceChildren();
+        if (!universities.length) {
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 5;
+            cell.textContent = "No university data available.";
+            return;
+        }
+        universities.forEach(item => {
+            const row = body.insertRow();
+            appendCell(row, item.institution);
+            appendCell(row, item.total_ambassadors);
+            appendCell(row, item.active_ambassadors);
+            appendCell(row, item.total_referrals);
+            appendCell(row, item.qualified_referrals);
+        });
+    }
+
+    function exportCSV() {
+        const headers = ["Rank", "Ambassador", "Email", "Institution", "Code", "Status", "Registrations", "Qualified"];
+        const rows = ambassadors.map((item, index) => [
+            index + 1, item.ambassador_name, item.ambassador_email, item.institution,
+            item.ambassador_code, item.ambassador_status, item.total_referrals,
+            item.qualified_referrals
+        ]);
+        const csv = [headers, ...rows]
+            .map(row => row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+            .join("\r\n");
+        const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "studentplug-ambassador-performance.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("refreshPerformance").addEventListener("click", loadPerformance);
+    document.getElementById("performanceSearch").addEventListener("input", renderLeaderboard);
+    document.getElementById("performanceStatus").addEventListener("change", renderLeaderboard);
+    document.getElementById("exportPerformance").addEventListener("click", exportCSV);
+    initializePerformance();
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referral Leaderboard | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f5f8f6; font-family: Arial, sans-serif; color: #173d29; }
+        .leaderboard-container { max-width: 1000px; margin: 40px auto; padding: 20px; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .page-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .hero-card { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 40px; margin-bottom: 25px; border-radius: 18px; background: #103d28; color: white; }
+        .hero-card span { color: #a8dfbd; font-size: 12px; letter-spacing: 2px; font-weight: bold; }
+        .hero-card h1 { margin: 8px 0; font-size: 36px; }
+        .hero-card p { max-width: 500px; color: #d1e5d8; line-height: 1.7; }
+        .trophy { font-size: 100px; }
+        .leaderboard-section { background: white; border: 1px solid #e5ece7; border-radius: 12px; padding: 25px; }
+        .section-heading { display: flex; justify-content: space-between; align-items: center; }
+        .section-heading button { border: 0; border-radius: 7px; background: #159447; color: white; padding: 12px 18px; cursor: pointer; font-weight: bold; }
+        .leaderboard-item { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 18px; border-bottom: 1px solid #edf1ee; }
+        .leaderboard-item:last-child { border-bottom: 0; }
+        .leader-left { display: flex; align-items: center; gap: 17px; }
+        .position { width: 42px; height: 42px; display: grid; place-items: center; background: #edf6f0; border-radius: 50%; font-weight: bold; }
+        .position.first { background: #fff1c7; }
+        .position.second { background: #e8edf1; }
+        .position.third { background: #f7e4d4; }
+        .leader-name { font-weight: bold; }
+        .leader-subtitle { color: #89948d; font-size: 12px; margin-top: 5px; }
+        .referral-count { font-weight: bold; color: #159447; }
+        .empty-state { text-align: center; padding: 35px 10px; color: #849087; }
+        #leaderboardError { color: #c83232; }
+        @media(max-width: 600px) {
+            .leaderboard-container { padding: 12px; }
+            .hero-card { padding: 25px; }
+            .hero-card h1 { font-size: 27px; }
+            .trophy { font-size: 55px; }
+            .section-heading { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<main class="leaderboard-container">
+    <header class="page-header">
+        <div><h1>Referral Leaderboard</h1></div>
+        <a href="referrals.html">&#8592; Back to Referrals</a>
+    </header>
+    <section class="hero-card">
+        <div><span>COMMUNITY CHAMPIONS</span><h1>Top Student Referrers</h1><p>Recognize users who help grow the StudentPlug community.</p></div>
+        <div class="trophy">🏆</div>
+    </section>
+    <section class="leaderboard-section">
+        <div class="section-heading"><div><h2>Top Referrers</h2><p>Users with the highest successful referral counts.</p></div><button id="refreshLeaderboard">Refresh</button></div>
+        <div id="leaderboardList">Loading leaderboard...</div>
+        <p id="leaderboardError"></p>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadLeaderboard() {
+        const container = document.getElementById("leaderboardList");
+        const errorBox = document.getElementById("leaderboardError");
+        container.textContent = "Loading leaderboard...";
+        errorBox.textContent = "";
+        const { data, error } = await supabaseClient.rpc("get_studentplug_referral_leaderboard", { p_limit: 50 });
+        if (error) { container.textContent = ""; errorBox.textContent = error.message; return; }
+        displayLeaderboard(data || []);
+    }
+
+    function displayLeaderboard(users) {
+        const container = document.getElementById("leaderboardList");
+        container.innerHTML = "";
+        if (!users.length) { container.innerHTML = '<div class="empty-state">No successful referrals yet.</div>'; return; }
+        users.forEach(user => {
+            const item = document.createElement("div"); item.className = "leaderboard-item";
+            const left = document.createElement("div"); left.className = "leader-left";
+            const position = document.createElement("div"); position.className = "position";
+            if (user.rank_position === 1) { position.classList.add("first"); position.textContent = "🥇"; }
+            else if (user.rank_position === 2) { position.classList.add("second"); position.textContent = "🥈"; }
+            else if (user.rank_position === 3) { position.classList.add("third"); position.textContent = "🥉"; }
+            else position.textContent = "#" + user.rank_position;
+            const details = document.createElement("div");
+            const name = document.createElement("div"); name.className = "leader-name"; name.textContent = user.display_name;
+            const subtitle = document.createElement("div"); subtitle.className = "leader-subtitle"; subtitle.textContent = "Successful referrals";
+            details.append(name, subtitle); left.append(position, details);
+            const count = document.createElement("div"); count.className = "referral-count";
+            count.textContent = user.successful_referrals + " referrals";
+            item.append(left, count); container.appendChild(item);
+        });
+    }
+
+    document.getElementById("refreshLeaderboard").addEventListener("click", loadLeaderboard);
+    loadLeaderboard();
+</script>
+</body>
+</html>

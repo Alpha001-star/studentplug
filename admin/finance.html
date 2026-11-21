@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Control Centre | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; font-family: Arial, sans-serif; color: #173d29; }
+        .finance-container { max-width: 1400px; margin: 35px auto; padding: 20px; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .page-header p { color: #7b867e; }
+        .page-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .finance-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .finance-actions button { border: none; background: #159447; color: white; padding: 11px 15px; border-radius: 7px; cursor: pointer; font-size: 12px; }
+        .finance-actions button:hover { background: #103d28; }
+        .finance-actions button:disabled { opacity: .5; cursor: not-allowed; }
+        .finance-module { display:flex; align-items:center; gap:15px; margin-top:18px; padding:18px; border:1px solid #e5ece7; border-radius:10px; background:#f7faf8; color:#173d29; text-decoration:none; }
+        .finance-module span { width:42px; height:42px; display:grid; place-items:center; background:#e9f8ee; border-radius:10px; font-size:20px; }
+        .finance-module div { flex:1; }
+        .finance-module h3 { margin:0 0 5px; }
+        .finance-module p { margin:0; color:#758078; font-size:13px; }
+        .finance-module b { color:#159447; }
+        .finance-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 25px 0; }
+        .finance-card { background: white; border: 1px solid #e5ece7; border-radius: 12px; padding: 22px; }
+        .finance-card span { color: #7b867e; font-size: 13px; }
+        .finance-card h2 { color: #159447; margin-top: 10px; }
+        .report-panel { background: white; border: 1px solid #e5ece7; border-radius: 12px; padding: 22px; margin-top: 30px; }
+        .report-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .report-heading h2 { color: #173d29; font-size: 20px; }
+        .report-heading p { color: #7b867e; font-size: 13px; margin-top: 5px; }
+        .report-status { background: #e9f8ee; color: #159447; padding: 7px 12px; border-radius: 20px; font-size: 10px; font-weight: 800; }
+        .report-information { background: #f7faf8; padding: 18px; border-radius: 9px; }
+        .report-information h3 { color: #173d29; margin-bottom: 10px; }
+        .report-information p { color: #758078; font-size: 13px; line-height: 1.6; }
+        .report-details { display: flex; justify-content: space-between; gap: 15px; padding-top: 13px; margin-top: 13px; border-top: 1px solid #e5ece7; font-size: 12px; }
+        .report-details span { color: #758078; }
+        .report-details strong { color: #159447; }
+        #financeReportPreview { background: #102b1d; color: #d8f5e2; padding: 18px; border-radius: 9px; margin-top: 18px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-x: auto; max-height: 400px; }
+        @media(max-width:800px){.finance-grid{grid-template-columns:repeat(2,1fr)}.page-header{align-items:flex-start;flex-direction:column}}@media(max-width:500px){.finance-grid{grid-template-columns:1fr}.finance-container{padding:12px}}
+    </style>
+</head>
+<body>
+<main class="finance-container">
+    <header class="page-header">
+        <div><h1>Financial Control Centre</h1><p>Monitor and export platform financial analytics.</p></div>
+        <a href="index.html">← Admin Dashboard</a>
+    </header>
+    <div class="finance-actions">
+        <button id="refreshFinance">↻ Refresh</button>
+        <button id="exportFinanceJSON">Download JSON Report</button>
+        <button id="exportFinanceCSV">Download CSV Report</button>
+    </div>
+    <p id="financeStatus"></p>
+    <section class="finance-grid">
+        <div class="finance-card"><span>Payment Volume</span><h2 id="paymentVolume">₦0.00</h2></div>
+        <div class="finance-card"><span>Wallet Credits</span><h2 id="walletCredits">₦0.00</h2></div>
+        <div class="finance-card"><span>Wallet Debits</span><h2 id="walletDebits">₦0.00</h2></div>
+        <div class="finance-card"><span>Successful Withdrawals</span><h2 id="withdrawalAmount">₦0.00</h2></div>
+    </section>
+    <a href="transactions.html" class="finance-module">
+        <span>📜</span>
+        <div>
+            <h3>Transaction Ledger</h3>
+            <p>Inspect deposits, wallet credits, withdrawals and debits.</p>
+        </div>
+        <b>→</b>
+    </a>
+    <a href="revenue.html" class="finance-module">
+        <span>💹</span>
+        <div>
+            <h3>Commission &amp; Revenue</h3>
+            <p>Calculate and monitor platform commissions.</p>
+        </div>
+        <b>→</b>
+    </a>
+    <section class="report-panel">
+        <div class="report-heading"><div><h2>Financial Reports</h2><p>Generate downloadable financial snapshots.</p></div><span class="report-status">ADMIN ONLY</span></div>
+        <div class="report-information">
+            <h3>📊 Platform Financial Snapshot</h3>
+            <p>Export the latest financial analytics retrieved from your StudentPlug database.</p>
+            <div class="report-details"><span>Report date:</span><strong id="reportDate">Not generated</strong></div>
+            <div class="report-details"><span>Report status:</span><strong id="reportGenerationStatus">Waiting</strong></div>
+        </div>
+        <pre id="financeReportPreview">Your financial report will appear here.</pre>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL="https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY="sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    let currentReport=null;
+    function formatNaira(kobo){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(kobo||0)/100);}
+    function downloadFile(content,filename,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=filename;link.click();URL.revokeObjectURL(url);}
+    async function refreshFinance(){
+        const status=document.getElementById("financeStatus");status.textContent="Loading financial analytics...";
+        const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+        if(sessionError||!session){window.location.href="../login.html";return;}
+        const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+        if(profileError||profile?.role!=="admin"){alert("Administrator access required.");window.location.href="../login.html";return;}
+        const {data,error}=await supabaseClient.rpc("get_studentplug_admin_analytics");
+        if(error){status.textContent=error.message;return;}
+        currentReport={generated_at:new Date().toISOString(),payments:data.payments,wallet:data.wallet,withdrawals:data.withdrawals};
+        document.getElementById("paymentVolume").textContent=formatNaira(data.payments.volume_kobo);
+        document.getElementById("walletCredits").textContent=formatNaira(data.wallet.total_credits_kobo);
+        document.getElementById("walletDebits").textContent=formatNaira(data.wallet.total_debits_kobo);
+        document.getElementById("withdrawalAmount").textContent=formatNaira(data.withdrawals.amount_kobo);
+        document.getElementById("reportDate").textContent=new Date(currentReport.generated_at).toLocaleString();
+        document.getElementById("reportGenerationStatus").textContent="Generated";
+        document.getElementById("financeReportPreview").textContent=JSON.stringify(currentReport,null,2);
+        status.textContent="Financial report refreshed.";
+    }
+    document.getElementById("refreshFinance").addEventListener("click",refreshFinance);
+    document.getElementById("exportFinanceJSON").addEventListener("click",()=>{if(!currentReport){alert("Refresh the finance report first.");return;}downloadFile(JSON.stringify(currentReport,null,2),"studentplug-finance-"+new Date().toISOString().slice(0,10)+".json","application/json");});
+    document.getElementById("exportFinanceCSV").addEventListener("click",()=>{if(!currentReport){alert("Refresh the finance report first.");return;}const rows=[["metric","kobo"],["payment_volume",currentReport.payments.volume_kobo||0],["wallet_credits",currentReport.wallet.total_credits_kobo||0],["wallet_debits",currentReport.wallet.total_debits_kobo||0],["successful_withdrawals",currentReport.withdrawals.amount_kobo||0]];downloadFile(rows.map(row=>row.join(",")).join("\n"),"studentplug-finance-"+new Date().toISOString().slice(0,10)+".csv","text/csv");});
+    refreshFinance();
+</script>
+</body>
+</html>

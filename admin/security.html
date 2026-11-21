@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Centre | StudentPlug</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f7f5; font-family: Arial, sans-serif; color: #183b29; }
+        .security-container { max-width: 1400px; margin: 35px auto; padding: 20px; }
+        .security-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .security-header p, .security-stat span, .section-heading p, .scanner-card p { color: #849087; }
+        .security-header a { color: #159447; text-decoration: none; font-weight: bold; }
+        .security-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 17px; margin-bottom: 25px; }
+        .security-stat, .security-card { background: white; border: 1px solid #e5ece7; border-radius: 12px; }
+        .security-stat { padding: 23px; }
+        .security-stat span { font-size: 13px; }
+        .security-stat h2 { color: #159447; font-size: 30px; }
+        .security-card { padding: 25px; margin-bottom: 25px; }
+        .scanner-card { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .scanner-card button, .section-heading button, #saveInvestigation { background: #159447; color: white; padding: 13px 18px; border: none; border-radius: 7px; cursor: pointer; font-weight: bold; }
+        .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .security-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin: 25px 0; }
+        .security-filters input, .security-filters select, .modal-content select, .modal-content textarea { width: 100%; padding: 13px; border: 1px solid #dce5df; border-radius: 7px; outline: none; }
+        .alert-card { padding: 20px; border: 1px solid #e6ece8; border-radius: 10px; margin-bottom: 15px; }
+        .alert-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; }
+        .alert-card h3 { margin: 0 0 10px; }
+        .alert-card p { color: #718078; font-size: 13px; line-height: 1.6; }
+        .alert-tags { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+        .alert-tags span { padding: 7px 10px; border-radius: 20px; font-size: 11px; background: #edf3ef; }
+        .severity-high, .severity-critical { background: #ffe5e5 !important; color: #c83232; }
+        .severity-medium { background: #fff3d9 !important; color: #a3730b; }
+        .severity-low { background: #e1f5e7 !important; color: #159447; }
+        .investigate-button { background: #103d28; color: white; padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; }
+        .modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .modal[hidden] { display: none; }
+        .modal-content { background: white; width: 100%; max-width: 550px; max-height: 90vh; overflow-y: auto; padding: 30px; border-radius: 12px; position: relative; }
+        .modal-close { position: absolute; top: 15px; right: 18px; border: none; background: none; font-size: 27px; cursor: pointer; }
+        .modal-content label { display: block; font-size: 13px; font-weight: bold; margin: 18px 0 8px; }
+        .modal-content textarea { resize: vertical; font-family: inherit; }
+        #saveInvestigation { margin-top: 18px; }
+        @media(max-width: 800px) {
+            .security-stats { grid-template-columns: repeat(2, 1fr); }
+            .security-header, .section-heading { align-items: flex-start; flex-direction: column; }
+            .security-filters { grid-template-columns: 1fr; }
+        }
+        @media(max-width: 450px) {
+            .security-container { padding: 12px; }
+            .security-card { padding: 16px; }
+            .alert-top { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<main class="security-container">
+    <header class="security-header">
+        <div><h1>Security &amp; Fraud Detection</h1><p>Monitor suspicious activities across StudentPlug.</p></div>
+        <a href="index.html">&#8592; Admin Dashboard</a>
+    </header>
+    <section class="security-stats">
+        <div class="security-stat"><span>Total Alerts</span><h2 id="totalAlerts">0</h2></div>
+        <div class="security-stat"><span>Open Alerts</span><h2 id="openAlerts">0</h2></div>
+        <div class="security-stat"><span>High Priority</span><h2 id="highAlerts">0</h2></div>
+        <div class="security-stat"><span>Critical Alerts</span><h2 id="criticalAlerts">0</h2></div>
+    </section>
+    <section class="security-card scanner-card">
+        <div><h2>Fraud Detection Scanner</h2><p>Scan recent payment and withdrawal activities for unusual patterns.</p></div>
+        <button id="runFraudScan">Run Security Scan</button>
+        <p id="scanMessage"></p>
+    </section>
+    <section class="security-card">
+        <div class="section-heading">
+            <div><h2>Security Alerts</h2><p>Review and investigate suspicious activity.</p></div>
+            <button id="refreshAlerts">Refresh</button>
+        </div>
+        <div class="security-filters">
+            <input type="search" id="alertSearch" placeholder="Search alerts...">
+            <select id="severityFilter">
+                <option value="all">All Severity Levels</option>
+                <option value="low">Low</option><option value="medium">Medium</option>
+                <option value="high">High</option><option value="critical">Critical</option>
+            </select>
+            <select id="alertStatusFilter">
+                <option value="all">All Statuses</option>
+                <option value="open">Open</option><option value="investigating">Investigating</option>
+                <option value="resolved">Resolved</option><option value="dismissed">Dismissed</option>
+            </select>
+        </div>
+        <div id="alertsList">Loading alerts...</div>
+    </section>
+    <div class="modal" id="investigationModal" hidden>
+        <div class="modal-content">
+            <button class="modal-close" id="closeInvestigation">&times;</button>
+            <h2 id="investigationTitle">Investigate Alert</h2>
+            <div id="investigationDetails"></div>
+            <label for="investigationStatus">Investigation Status</label>
+            <select id="investigationStatus">
+                <option value="open">Open</option>
+                <option value="investigating">Investigating</option>
+                <option value="resolved">Resolved</option>
+                <option value="false_positive">False Positive</option>
+            </select>
+            <label for="investigationNote">Administrator Notes</label>
+            <textarea id="investigationNote" rows="5" maxlength="2000" placeholder="Record your investigation findings..."></textarea>
+            <button id="saveInvestigation">Save Investigation</button>
+            <p id="investigationMessage"></p>
+        </div>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let fraudAlerts = [];
+    let selectedFraudAlert = null;
+
+    async function initializeSecurityCentre() {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session) { window.location.href = "../login.html"; return; }
+        const { data: profile, error: profileError } = await supabaseClient
+            .from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        if (profileError || profile?.role !== "admin") {
+            alert("Administrator access required."); window.location.href = "../login.html"; return;
+        }
+        await loadFraudAlerts();
+    }
+
+    async function loadFraudAlerts() {
+        const container = document.getElementById("alertsList");
+        container.textContent = "Loading security alerts...";
+        const { data, error } = await supabaseClient.rpc("admin_get_studentplug_fraud_alerts", { p_limit: 500 });
+        if (error) { container.textContent = "Unable to load security alerts: " + error.message; return; }
+        fraudAlerts = data || [];
+        await loadAlertUsers();
+        updateFraudStatistics();
+        displayFraudAlerts();
+    }
+
+    async function loadAlertUsers() {
+        const ids = [...new Set(fraudAlerts.map(alert => alert.user_id).filter(Boolean))];
+        if (!ids.length) return;
+        const { data, error } = await supabaseClient.from("profiles").select("id,full_name,email").in("id", ids);
+        if (error) return;
+        const users = {};
+        (data || []).forEach(user => users[user.id] = user);
+        fraudAlerts = fraudAlerts.map(alert => ({ ...alert, user: users[alert.user_id] || null }));
+    }
+
+    function updateFraudStatistics() {
+        document.getElementById("totalAlerts").textContent = fraudAlerts.length;
+        document.getElementById("openAlerts").textContent = fraudAlerts.filter(alert => ["open", "investigating"].includes(alert.status)).length;
+        document.getElementById("highAlerts").textContent = fraudAlerts.filter(alert => alert.severity === "high").length;
+        document.getElementById("criticalAlerts").textContent = fraudAlerts.filter(alert => alert.severity === "critical").length;
+    }
+
+    function displayFraudAlerts() {
+        const container = document.getElementById("alertsList");
+        const search = document.getElementById("alertSearch").value.toLowerCase().trim();
+        const severity = document.getElementById("severityFilter").value;
+        const status = document.getElementById("alertStatusFilter").value;
+        const filtered = fraudAlerts.filter(alert => {
+            const matchesSearch = alert.title.toLowerCase().includes(search) ||
+                alert.description.toLowerCase().includes(search) ||
+                (alert.user?.email || "").toLowerCase().includes(search) ||
+                (alert.user?.full_name || "").toLowerCase().includes(search);
+            return matchesSearch && (severity === "all" || alert.severity === severity) &&
+                (status === "all" || alert.status === status);
+        });
+        container.innerHTML = "";
+        if (!filtered.length) { container.textContent = "No matching alerts found."; return; }
+        filtered.forEach(alert => {
+            const card = document.createElement("article"); card.className = "alert-card";
+            const top = document.createElement("div"); top.className = "alert-top";
+            const heading = document.createElement("div");
+            const title = document.createElement("h3"); title.textContent = alert.title;
+            const description = document.createElement("p"); description.textContent = alert.description;
+            const user = document.createElement("p"); user.textContent = alert.user ?
+                "Account: " + (alert.user.full_name || "Unknown") + " (" + (alert.user.email || "No email") + ")" :
+                "Account: Not available";
+            const tags = document.createElement("div"); tags.className = "alert-tags";
+            const severityTag = document.createElement("span"); severityTag.className = "severity-" + alert.severity;
+            severityTag.textContent = alert.severity.toUpperCase();
+            const statusTag = document.createElement("span"); statusTag.textContent = alert.status.replaceAll("_", " ");
+            const typeTag = document.createElement("span"); typeTag.textContent = alert.alert_type.replaceAll("_", " ");
+            tags.append(severityTag, statusTag, typeTag);
+            const date = document.createElement("p"); date.textContent = new Date(alert.created_at).toLocaleString();
+            heading.append(title, description, user, tags, date);
+            const button = document.createElement("button"); button.className = "investigate-button"; button.textContent = "Investigate";
+            button.addEventListener("click", () => openInvestigation(alert.id));
+            top.append(heading, button); card.appendChild(top); container.appendChild(card);
+        });
+    }
+
+    function openInvestigation(alertId) {
+        selectedFraudAlert = fraudAlerts.find(alert => alert.id === alertId);
+        if (!selectedFraudAlert) return;
+        document.getElementById("investigationTitle").textContent = selectedFraudAlert.title;
+        const details = document.getElementById("investigationDetails"); details.innerHTML = "";
+        const information = [
+            ["Description", selectedFraudAlert.description], ["Severity", selectedFraudAlert.severity],
+            ["Status", selectedFraudAlert.status], ["Account", selectedFraudAlert.user?.email || "Unavailable"],
+            ["Alert Type", selectedFraudAlert.alert_type], ["Related Record", selectedFraudAlert.related_record_id || "Not available"],
+            ["Created", new Date(selectedFraudAlert.created_at).toLocaleString()],
+            ["Technical Details", JSON.stringify(selectedFraudAlert.details || {}, null, 2)]
+        ];
+        information.forEach(([label, value]) => {
+            const row = document.createElement("p"); const strong = document.createElement("strong");
+            strong.textContent = label + ": "; const content = document.createElement("span"); content.textContent = String(value);
+            row.append(strong, content); details.appendChild(row);
+        });
+        document.getElementById("investigationStatus").value =
+            selectedFraudAlert.status === "dismissed" ? "false_positive" : selectedFraudAlert.status;
+        document.getElementById("investigationNote").value = selectedFraudAlert.admin_note || "";
+        document.getElementById("investigationMessage").textContent = "";
+        document.getElementById("investigationModal").hidden = false;
+    }
+
+    document.getElementById("saveInvestigation").addEventListener("click", async function() {
+        if (!selectedFraudAlert) return;
+        const status = document.getElementById("investigationStatus").value;
+        const note = document.getElementById("investigationNote").value.trim();
+        this.disabled = true; this.textContent = "Saving...";
+        const { data, error } = await supabaseClient.rpc("admin_update_studentplug_fraud_alert", {
+            p_alert_id: selectedFraudAlert.id, p_status: status, p_admin_note: note
+        });
+        this.disabled = false; this.textContent = "Save Investigation";
+        if (error) { document.getElementById("investigationMessage").textContent = error.message; return; }
+        if (!data) { document.getElementById("investigationMessage").textContent = "Alert could not be updated."; return; }
+        document.getElementById("investigationMessage").textContent = "Investigation saved successfully.";
+        await loadFraudAlerts(); selectedFraudAlert = null;
+        setTimeout(() => document.getElementById("investigationModal").hidden = true, 700);
+    });
+
+    document.getElementById("runFraudScan").addEventListener("click", async function() {
+        const message = document.getElementById("scanMessage");
+        this.disabled = true; this.textContent = "Scanning...";
+        message.textContent = "Checking recent platform activity...";
+        const { data, error } = await supabaseClient.rpc("admin_run_studentplug_fraud_scan");
+        this.disabled = false; this.textContent = "Run Security Scan";
+        if (error) { message.textContent = "Security scan failed: " + error.message; return; }
+        message.textContent = data + " new security alert(s) detected.";
+        await loadFraudAlerts();
+    });
+
+    document.getElementById("closeInvestigation").addEventListener("click", () => {
+        document.getElementById("investigationModal").hidden = true; selectedFraudAlert = null;
+    });
+    document.getElementById("investigationModal").addEventListener("click", event => {
+        if (event.target.id === "investigationModal") {
+            document.getElementById("investigationModal").hidden = true; selectedFraudAlert = null;
+        }
+    });
+    document.getElementById("alertSearch").addEventListener("input", displayFraudAlerts);
+    document.getElementById("severityFilter").addEventListener("change", displayFraudAlerts);
+    document.getElementById("alertStatusFilter").addEventListener("change", displayFraudAlerts);
+    document.getElementById("refreshAlerts").addEventListener("click", loadFraudAlerts);
+    initializeSecurityCentre();
+</script>
+</body>
+</html>

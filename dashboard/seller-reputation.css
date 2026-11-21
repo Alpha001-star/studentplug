@@ -1,0 +1,74 @@
+.seller-reputation {
+    background: #f5f8f6;
+    border: 1px solid #e5eee7;
+    border-radius: 9px;
+    padding: 12px;
+    margin: 10px 0 15px;
+}
+
+#detailReputation,
+#sellerReputation {
+    margin-top: 20px;
+}
+
+#detailSellerVerification,
+#sellerVerification {
+    display: inline-block;
+    margin-top: 15px;
+    font-size: 12px;
+    color: #159447;
+    font-weight: bold;
+}
+
+.reputation-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.reputation-level {
+    color: #159447;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.seller-reputation .verified-badge {
+    margin: 0;
+    background: #e2f6e9;
+    border-radius: 20px;
+    color: #159447;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 5px 9px;
+}
+
+.reputation-score {
+    color: #103d28;
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.reputation-rating {
+    color: #718076;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.reputation-progress {
+    background: #dce8df;
+    border-radius: 10px;
+    height: 6px;
+    margin-top: 10px;
+    overflow: hidden;
+    width: 100%;
+}
+
+.reputation-progress-fill {
+    background: #159447;
+    border-radius: 10px;
+    height: 100%;
+    transition: width 0.4s ease;
+}

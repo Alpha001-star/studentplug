@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Professional Profile | StudentPlug</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f4f8f5;
+            color: #173b28;
+            font-family: Arial, sans-serif;
+        }
+
+        .profile-container {
+            max-width: 1250px;
+            margin: auto;
+            padding: 35px 22px;
+        }
+
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .profile-header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .profile-header p {
+            color: #839087;
+            font-size: 14px;
+        }
+
+        .back-link {
+            background: #159447;
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+        }
+
+        .profile-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 320px;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .profile-main {
+            display: grid;
+            gap: 25px;
+        }
+
+        .profile-card,
+        .profile-preview {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e8eee9;
+        }
+
+        .section-heading {
+            margin-bottom: 23px;
+        }
+
+        .section-heading h2 {
+            font-size: 19px;
+            margin-bottom: 7px;
+        }
+
+        .section-heading p {
+            font-size: 13px;
+            color: #89958d;
+        }
+
+        .form-group {
+            margin-bottom: 19px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            border: 1px solid #dfe8e1;
+            padding: 13px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+            background: white;
+            color: #173b28;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: #159447;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 7px;
+            color: #89958d;
+            font-size: 11px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .section-divider {
+            height: 1px;
+            background: #edf1ee;
+            margin: 25px 0;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input {
+            width: auto;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+        }
+
+        button {
+            border: none;
+            background: #159447;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .profile-preview {
+            position: sticky;
+            top: 20px;
+        }
+
+        .profile-preview > h3 {
+            margin-bottom: 20px;
+        }
+
+        .preview-card {
+            text-align: center;
+            border: 1px solid #e8eee9;
+            border-radius: 12px;
+            padding: 25px 15px;
+        }
+
+        .preview-avatar {
+            width: 75px;
+            height: 75px;
+            display: grid;
+            place-items: center;
+            background: #159447;
+            color: white;
+            font-size: 25px;
+            font-weight: bold;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+        }
+
+        .preview-card h2 {
+            font-size: 18px;
+            margin-bottom: 7px;
+        }
+
+        .preview-card > p {
+            color: #87938b;
+            font-size: 13px;
+        }
+
+        .preview-skills {
+            margin: 20px 0;
+            color: #159447;
+            font-size: 12px;
+            line-height: 2;
+        }
+
+        .preview-status {
+            background: #e9f8ed;
+            color: #159447;
+            padding: 9px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .profile-tip {
+            background: #eff8f1;
+            padding: 18px;
+            border-radius: 9px;
+            margin-top: 20px;
+        }
+
+        .profile-tip h4 {
+            margin-bottom: 8px;
+        }
+
+        .profile-tip p {
+            font-size: 12px;
+            line-height: 1.7;
+            color: #66786c;
+        }
+
+        .project-list {
+            margin-top: 25px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .project-item {
+            border: 1px solid #e5ece6;
+            border-radius: 9px;
+            padding: 15px;
+        }
+
+        .project-item h4 {
+            margin-bottom: 8px;
+        }
+
+        .project-item p {
+            font-size: 13px;
+            color: #78857c;
+            line-height: 1.6;
+        }
+
+        .project-item a {
+            display: inline-block;
+            margin-top: 10px;
+            color: #159447;
+            font-size: 13px;
+        }
+
+        .project-item button {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: #fff0f0;
+            color: #c0392b;
+            font-size: 12px;
+        }
+
+        @media(max-width: 850px) {
+            .profile-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-preview {
+                position: static;
+            }
+        }
+
+        @media(max-width: 550px) {
+            .profile-container {
+                padding: 20px 12px;
+            }
+
+            .profile-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .profile-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="profile-container">
+<header class="profile-header">
+    <div>
+        <h1>My Professional Profile</h1>
+        <p>Showcase your skills. Get discovered. Find opportunities.</p>
+    </div>
+
+    <a href="index.html" class="back-link">
+        Dashboard
+    </a>
+</header>
+
+
+<div class="profile-layout">
+
+    <main class="profile-main">
+
+        <section class="profile-card">
+
+            <div class="section-heading">
+                <h2>Personal Branding</h2>
+                <p>Tell employers what makes you valuable.</p>
+            </div>
+
+            <form id="profileForm">
+
+                <div class="form-group">
+                    <label>Professional Headline</label>
+
+                    <input
+                        type="text"
+                        id="headline"
+                        maxlength="120"
+                        placeholder="e.g. Frontend Developer | UI Designer"
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>About Me</label>
+
+                    <textarea
+                        id="bio"
+                        maxlength="1500"
+                        placeholder="Tell employers about yourself, your experience and what you can offer..."
+                    ></textarea>
+                </div>
+
+
+                <div class="form-group">
+                    <label>Your Skills</label>
+
+                    <input
+                        type="text"
+                        id="skills"
+                        placeholder="HTML, CSS, JavaScript, Graphic Design"
+                    >
+
+                    <small>Separate your skills with commas.</small>
+                </div>
+
+
+                <div class="form-group">
+                    <label>University / Institution</label>
+
+                    <input
+                        type="text"
+                        id="university"
+                        placeholder="Your institution"
+                    >
+                </div>
+
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label>Department</label>
+
+                        <input
+                            type="text"
+                            id="department"
+                            placeholder="Your department"
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label>Education Level</label>
+
+                        <select id="educationLevel">
+                            <option value="">Select level</option>
+                            <option value="100 Level">100 Level</option>
+                            <option value="200 Level">200 Level</option>
+                            <option value="300 Level">300 Level</option>
+                            <option value="400 Level">400 Level</option>
+                            <option value="500 Level">500 Level</option>
+                            <option value="Graduate">Graduate</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                </div>
+
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label>Location</label>
+
+                        <input
+                            type="text"
+                            id="location"
+                            placeholder="e.g. Lagos, Nigeria"
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label>Availability</label>
+
+                        <select id="availability">
+                            <option value="Available">Available</option>
+                            <option value="Part-time">Part-time</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+
+                </div>
+
+
+                <div class="section-divider"></div>
+
+                <div class="section-heading">
+                    <h2>Professional Links</h2>
+                    <p>Give employers access to your work.</p>
+                </div>
+
+
+                <div class="form-group">
+                    <label>Portfolio Website</label>
+
+                    <input
+                        type="url"
+                        id="portfolio"
+                        placeholder="https://yourportfolio.com"
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>LinkedIn Profile</label>
+
+                    <input
+                        type="url"
+                        id="linkedin"
+                        placeholder="https://linkedin.com/in/..."
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>GitHub Profile</label>
+
+                    <input
+                        type="url"
+                        id="github"
+                        placeholder="https://github.com/..."
+                    >
+                </div>
+
+
+                <div class="form-group checkbox-group">
+
+                    <input
+                        type="checkbox"
+                        id="isPublic"
+                        checked
+                    >
+
+                    <label for="isPublic">
+                        Make my professional profile visible to employers.
+                    </label>
+
+                </div>
+
+
+                <div id="profileMessage" class="message" role="status" aria-live="polite"></div>
+
+                <button type="submit" id="saveProfile">
+                    Save Professional Profile
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <section class="profile-card">
+
+            <div class="section-heading">
+                <h2>My Portfolio Projects</h2>
+
+                <p>
+                    Add projects that demonstrate your abilities.
+                </p>
+            </div>
+
+
+            <form id="projectForm">
+
+                <div class="form-group">
+                    <label>Project Title</label>
+
+                    <input
+                        type="text"
+                        id="projectTitle"
+                        required
+                        maxlength="120"
+                        placeholder="e.g. StudentPlug Website"
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>Project Description</label>
+
+                    <textarea
+                        id="projectDescription"
+                        maxlength="1000"
+                        placeholder="Describe what you built..."
+                    ></textarea>
+                </div>
+
+
+                <div class="form-group">
+                    <label>Project Link</label>
+
+                    <input
+                        type="url"
+                        id="projectUrl"
+                        placeholder="https://..."
+                    >
+                </div>
+
+
+                <button type="submit" id="addProject">
+                    Add Project
+                </button>
+
+            </form>
+
+
+            <div id="projectList" class="project-list"></div>
+
+        </section>
+
+    </main>
+
+
+    <aside class="profile-preview">
+
+        <h3>Profile Preview</h3>
+
+        <div class="preview-card">
+
+            <div class="preview-avatar">SP</div>
+
+            <h2 id="previewName">Your Name</h2>
+
+            <p id="previewHeadline">
+                Your professional headline
+            </p>
+
+            <div class="preview-skills" id="previewSkills">
+                Your skills will appear here.
+            </div>
+
+            <div class="preview-status" id="previewStatus">
+                Available
+            </div>
+
+        </div>
+
+        <div class="profile-tip">
+            <h4>Profile tip</h4>
+
+            <p>
+                Complete your profile and add real examples of your work.
+                Employers are more likely to trust profiles that clearly
+                demonstrate their owners' abilities.
+            </p>
+        </div>
+
+    </aside>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let currentProfileUser = null;
+
+    const profileForm = document.getElementById("profileForm");
+    const projectForm = document.getElementById("projectForm");
+
+    async function initializeProfile() {
+        if (!supabaseClient) {
+            showMessage("Unable to connect to Supabase. Check your internet connection and reload.", true);
+            return;
+        }
+
+        const {
+            data: { session },
+            error
+        } = await supabaseClient.auth.getSession();
+
+        if (error) throw error;
+
+        if (!session) {
+            location.href = "../login.html";
+            return;
+        }
+
+        currentProfileUser = session.user;
+
+        const { data: account, error: accountError } =
+            await supabaseClient
+                .from("profiles")
+                .select("id, full_name, role")
+                .eq("id", currentProfileUser.id)
+                .single();
+
+        if (accountError) throw accountError;
+
+        if (!account || account.role !== "student") {
+            showMessage("This professional profile is for student accounts.", true);
+            location.href = "index.html";
+            return;
+        }
+
+        document.getElementById("previewName").textContent =
+            account.full_name || "Student";
+
+        await loadProfile();
+        await loadProjects();
+
+        setupPreview();
+    }
+
+
+    // =====================================
+    // LOAD PROFILE
+    // =====================================
+
+    async function loadProfile() {
+        const { data, error } = await supabaseClient
+            .from("student_profiles")
+            .select("*")
+            .eq("id", currentProfileUser.id)
+            .maybeSingle();
+
+        if (error) {
+            showMessage(error.message, true);
+            return;
+        }
+
+        if (!data) return;
+
+        document.getElementById("headline").value = data.headline || "";
+        document.getElementById("bio").value = data.bio || "";
+
+        document.getElementById("skills").value =
+            (data.skills || []).join(", ");
+
+        document.getElementById("university").value =
+            data.university || "";
+
+        document.getElementById("department").value =
+            data.department || "";
+
+        document.getElementById("educationLevel").value =
+            data.education_level || "";
+
+        document.getElementById("location").value =
+            data.location || "";
+
+        document.getElementById("availability").value =
+            data.availability || "Available";
+
+        document.getElementById("portfolio").value =
+            data.portfolio_url || "";
+
+        document.getElementById("linkedin").value =
+            data.linkedin_url || "";
+
+        document.getElementById("github").value =
+            data.github_url || "";
+
+        document.getElementById("isPublic").checked =
+            data.is_public;
+
+        setupPreview();
+    }
+
+
+    // =====================================
+    // SAVE PROFILE
+    // =====================================
+
+    profileForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const button = document.getElementById("saveProfile");
+        button.disabled = true;
+        button.textContent = "Saving...";
+
+        try {
+            const skills = document.getElementById("skills")
+                .value
+                .split(",")
+                .map(skill => skill.trim())
+                .filter(Boolean)
+                .slice(0, 30);
+
+            const profileData = {
+                id: currentProfileUser.id,
+                headline: document.getElementById("headline").value.trim(),
+                bio: document.getElementById("bio").value.trim(),
+                skills,
+                university: document.getElementById("university").value.trim(),
+                department: document.getElementById("department").value.trim(),
+                education_level: document.getElementById("educationLevel").value,
+                location: document.getElementById("location").value.trim(),
+                availability: document.getElementById("availability").value,
+                portfolio_url: document.getElementById("portfolio").value.trim() || null,
+                linkedin_url: document.getElementById("linkedin").value.trim() || null,
+                github_url: document.getElementById("github").value.trim() || null,
+                is_public: document.getElementById("isPublic").checked,
+                updated_at: new Date().toISOString()
+            };
+
+            const { error } = await supabaseClient
+                .from("student_profiles")
+                .upsert(profileData, { onConflict: "id" });
+
+            if (error) throw error;
+
+            showMessage("Your professional profile has been saved successfully.");
+            setupPreview();
+        } catch (error) {
+            console.error("Unable to save professional profile:", error);
+            showMessage(error.message || "Unable to save your professional profile.", true);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Save Professional Profile";
+        }
+    });
+
+
+    // =====================================
+    // PROFILE PREVIEW
+    // =====================================
+
+    function setupPreview() {
+        document.getElementById("previewHeadline").textContent =
+            document.getElementById("headline").value ||
+            "Your professional headline";
+
+        const skills = document.getElementById("skills")
+            .value
+            .split(",")
+            .map(skill => skill.trim())
+            .filter(Boolean);
+
+        document.getElementById("previewSkills").textContent =
+            skills.length ? skills.join(" • ") : "Your skills will appear here.";
+
+        document.getElementById("previewStatus").textContent =
+            document.getElementById("availability").value;
+    }
+
+    document.querySelectorAll("#headline, #skills").forEach(input => {
+        input.addEventListener("input", setupPreview);
+    });
+    document.getElementById("availability")
+        .addEventListener("change", setupPreview);
+
+
+    // =====================================
+    // ADD PROJECT
+    // =====================================
+
+    projectForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const button = document.getElementById("addProject");
+        button.disabled = true;
+
+        try {
+            const title = document.getElementById("projectTitle").value.trim();
+            const description = document.getElementById("projectDescription").value.trim();
+            const projectUrl = document.getElementById("projectUrl").value.trim();
+
+            const { error } = await supabaseClient
+                .from("student_projects")
+                .insert({
+                    student_id: currentProfileUser.id,
+                    title,
+                    description,
+                    project_url: projectUrl || null
+                });
+
+            if (error) throw error;
+
+            projectForm.reset();
+            await loadProjects();
+            showMessage("Project added successfully.");
+        } catch (error) {
+            console.error("Unable to add project:", error);
+            showMessage(error.message || "Unable to add project.", true);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+
+    // =====================================
+    // LOAD PROJECTS
+    // =====================================
+
+    async function loadProjects() {
+        const container = document.getElementById("projectList");
+
+        container.replaceChildren();
+
+        const { data, error } = await supabaseClient
+            .from("student_projects")
+            .select("*")
+            .eq("student_id", currentProfileUser.id)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            container.textContent = error.message;
+            return;
+        }
+
+        if (!data?.length) {
+            container.textContent = "You have not added any projects yet.";
+            return;
+        }
+
+        data.forEach(project => {
+            const item = document.createElement("div");
+
+            item.className = "project-item";
+
+            const title = document.createElement("h4");
+            title.textContent = project.title;
+
+            const description = document.createElement("p");
+            description.textContent = project.description || "No description.";
+
+            item.append(title, description);
+
+            if (project.project_url) {
+                try {
+                    const url = new URL(project.project_url);
+                    if (["https:", "http:"].includes(url.protocol)) {
+                        const link = document.createElement("a");
+                        link.href = url.href;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = "View Project";
+                        item.appendChild(link);
+                    }
+                } catch (error) {
+                    console.warn("Skipping invalid project URL:", error);
+                }
+            }
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "Delete Project";
+
+            deleteButton.addEventListener("click", async () => {
+                if (!confirm("Delete this project?")) return;
+
+                const { error } = await supabaseClient
+                    .from("student_projects")
+                    .delete()
+                    .eq("id", project.id)
+                    .eq("student_id", currentProfileUser.id);
+
+                if (error) {
+                    alert(error.message);
+                    return;
+                }
+
+                await loadProjects();
+            });
+
+            item.appendChild(deleteButton);
+
+            container.appendChild(item);
+        });
+    }
+
+
+    // =====================================
+    // MESSAGE FEEDBACK
+    // =====================================
+
+    function showMessage(message, isError = false) {
+        const element = document.getElementById("profileMessage");
+
+        element.textContent = message;
+
+        element.style.color = isError ? "#c0392b" : "#159447";
+    }
+
+
+    // START
+    initializeProfile().catch(error => {
+        console.error("Unable to initialize professional profile:", error);
+        showMessage(error.message || "Unable to load your professional profile.", true);
+    });
+</script>
+</body>
+</html>

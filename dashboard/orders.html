@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="theme.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Orders | StudentPlug</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f7f5;
+            color: #17241d;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .orders-container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 35px 20px;
+        }
+
+        .orders-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 35px;
+        }
+
+        .orders-header-start {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .orders-header h1 {
+            color: #103d28;
+            font-size: 30px;
+        }
+
+        .orders-header p {
+            color: #78847c;
+            margin-top: 8px;
+        }
+
+        .orders-menu-toggle {
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 5px;
+            width: 44px;
+            height: 44px;
+            padding: 10px;
+            border: 1px solid #dce5df;
+            border-radius: 9px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .orders-menu-toggle span {
+            display: block;
+            width: 100%;
+            height: 2px;
+            border-radius: 2px;
+            background: #103d28;
+        }
+
+        .orders-menu-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgb(10 25 17 / 45%);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .orders-menu-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .orders-menu {
+            position: fixed;
+            inset: 0 auto 0 0;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: min(320px, 86vw);
+            padding: 24px 18px;
+            background: white;
+            box-shadow: 12px 0 35px rgb(10 25 17 / 14%);
+            transform: translateX(-105%);
+            transition: transform 0.22s ease;
+        }
+
+        .orders-menu.open {
+            transform: translateX(0);
+        }
+
+        .orders-menu-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .orders-account {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            gap: 10px;
+            color: #52635a;
+            font-size: 13px;
+        }
+
+        .orders-account span {
+            overflow-wrap: anywhere;
+        }
+
+        .orders-avatar {
+            display: grid;
+            place-items: center;
+            flex: 0 0 38px;
+            width: 38px;
+            height: 38px;
+            overflow: hidden;
+            border-radius: 50%;
+            background: #e9f8ee;
+            color: #103d28;
+            font-weight: 700;
+        }
+
+        .orders-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .orders-menu-close {
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            border: 1px solid #dce5df;
+            background: white;
+            color: #103d28;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        .orders-menu-label {
+            margin: 0 0 -8px;
+            color: #78847c;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .orders-menu-links {
+            display: grid;
+            gap: 5px;
+        }
+
+        .orders-menu-links a,
+        .orders-menu-action {
+            display: flex;
+            align-items: center;
+            min-height: 42px;
+            width: 100%;
+            padding: 10px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #52635a;
+            font: inherit;
+            font-size: 14px;
+            text-decoration: none;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .orders-menu-links a:hover,
+        .orders-menu-action:hover {
+            background: #f3f7f5;
+            color: #103d28;
+        }
+
+        .orders-menu-links a[aria-current="page"] {
+            background: #e9f8ee;
+            color: #159447;
+            font-weight: 700;
+        }
+
+        .orders-menu-marketplace {
+            display: block;
+            margin-top: auto;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #159447;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .orders-menu-marketplace:hover {
+            background: #103d28;
+        }
+
+        .orders-menu-action {
+            justify-content: center;
+            border: 1px solid #dce5df;
+            background: white;
+        }
+
+        body.orders-menu-open {
+            overflow: hidden;
+        }
+
+        .orders-notice {
+            margin: 0 0 25px;
+            padding: 14px 16px;
+            border: 1px solid #dce5df;
+            border-radius: 10px;
+            background: #f5faf6;
+            color: #103d28;
+            font-size: 14px;
+        }
+
+        .orders-notice.error {
+            border-color: #efc6c6;
+            background: #fff7f7;
+            color: #a32020;
+        }
+
+        .order-stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 18px;
+            margin-bottom: 35px;
+        }
+
+        .order-stat {
+            background: white;
+            border: 1px solid #e7eee9;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .order-stat span {
+            color: #718078;
+            font-size: 13px;
+        }
+
+        .order-stat h2 {
+            color: #103d28;
+            font-size: 28px;
+            margin-top: 12px;
+        }
+
+        .orders-filter {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            margin-bottom: 25px;
+            padding-bottom: 8px;
+        }
+
+        .orders-filter button {
+            border: 1px solid #e0e9e2;
+            background: white;
+            padding: 11px 17px;
+            border-radius: 7px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .orders-filter button.active {
+            background: #159447;
+            color: white;
+            border-color: #159447;
+        }
+
+        .orders-list {
+            display: grid;
+            gap: 17px;
+        }
+
+        .order-card {
+            background: white;
+            border: 1px solid #e7eee9;
+            border-radius: 12px;
+            padding: 23px;
+        }
+
+        .order-card-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .order-card h3 {
+            color: #103d28;
+            margin-bottom: 8px;
+        }
+
+        .order-card p {
+            color: #718078;
+            font-size: 14px;
+            margin: 7px 0;
+        }
+
+        .order-status {
+            background: #e9f8ee;
+            color: #159447;
+            padding: 7px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            height: fit-content;
+        }
+
+        .order-status.in_progress {
+            background: #fff4d8;
+            color: #845b00;
+        }
+
+        .order-status.submitted {
+            background: #e8efff;
+            color: #254c9b;
+        }
+
+        .order-status.revision_requested {
+            background: #fff0dc;
+            color: #8a4c00;
+        }
+
+        .order-status.cancelled {
+            background: #fbe9e7;
+            color: #a32020;
+        }
+
+        .order-meta {
+            overflow-wrap: anywhere;
+        }
+
+        .order-price {
+            font-weight: bold;
+            color: #103d28;
+            margin-top: 15px;
+        }
+
+        .order-funds {
+            color: #52635a;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .order-requirements {
+            padding: 12px;
+            border-radius: 8px;
+            background: #f7faf8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .delivery-content {
+            margin-top: 16px;
+            padding: 16px;
+            border: 1px solid #e7eee9;
+            border-radius: 9px;
+            background: #f9fbf9;
+        }
+
+        .delivery-content h4 {
+            margin: 0 0 8px;
+            color: #103d28;
+        }
+
+        .delivery-message {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .delivery-files {
+            display: grid;
+            gap: 7px;
+            margin-top: 10px;
+        }
+
+        .delivery-files a {
+            color: #12763a;
+            overflow-wrap: anywhere;
+        }
+
+        .order-actions {
+            margin-top: 18px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .order-actions button {
+            padding: 10px 15px;
+            border: none;
+            background: #159447;
+            color: white;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .order-actions a {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 15px;
+            border-radius: 7px;
+            background: #edf2ee;
+            color: #103d28;
+            text-decoration: none;
+        }
+
+        .order-actions button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .order-actions .secondary {
+            background: #edf2ee;
+            color: #103d28;
+        }
+
+        .order-actions .danger {
+            background: #a32020;
+        }
+
+        .delivery-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            display: none;
+            place-items: center;
+            overflow-y: auto;
+            padding: 20px;
+            background: rgb(10 25 17 / 55%);
+        }
+
+        .delivery-modal.open {
+            display: grid;
+        }
+
+        .delivery-dialog {
+            width: min(560px, 100%);
+            padding: 24px;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 20px 60px rgb(10 25 17 / 22%);
+        }
+
+        .delivery-dialog-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .delivery-dialog h2 {
+            margin: 0;
+            color: #103d28;
+        }
+
+        .delivery-close {
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            background: white;
+            color: #103d28;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .delivery-dialog label {
+            display: block;
+            margin: 18px 0 7px;
+            color: #52635a;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .delivery-dialog textarea,
+        .delivery-dialog input[type="file"] {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #dce5df;
+            border-radius: 7px;
+            font: inherit;
+        }
+
+        .delivery-dialog textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        .delivery-help,
+        .delivery-form-error {
+            font-size: 13px;
+        }
+
+        .delivery-help {
+            color: #718078;
+        }
+
+        .delivery-form-error {
+            color: #a32020;
+        }
+
+        .delivery-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .delivery-dialog-actions button {
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 7px;
+            background: #159447;
+            color: white;
+            cursor: pointer;
+        }
+
+        .delivery-dialog-actions button.secondary {
+            background: #edf2ee;
+            color: #103d28;
+        }
+
+        .delivery-dialog-actions button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .empty-orders {
+            text-align: center;
+            background: white;
+            padding: 50px 20px;
+            border-radius: 12px;
+            color: #718078;
+        }
+
+        @media(max-width: 800px) {
+            .order-stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .orders-header h1 {
+                font-size: 25px;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .order-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .order-stat {
+                padding: 15px;
+            }
+
+            .order-stat h2 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="orders-container">
+
+    <header class="orders-header">
+        <div class="orders-header-start">
+            <button
+                class="orders-menu-toggle"
+                id="ordersMenuToggle"
+                type="button"
+                aria-controls="ordersMenu"
+                aria-expanded="false"
+                aria-label="Open navigation menu"
+            >
+                <span aria-hidden="true"></span>
+                <span aria-hidden="true"></span>
+                <span aria-hidden="true"></span>
+            </button>
+            <div>
+                <h1>My Orders</h1>
+                <p>Track service orders, delivery submissions, and approvals.</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="orders-menu-overlay" id="ordersMenuOverlay" aria-hidden="true"></div>
+    <aside class="orders-menu" id="ordersMenu" aria-label="Orders navigation" aria-hidden="true">
+        <div class="orders-menu-header">
+            <div class="orders-account">
+                <div class="orders-avatar" id="ordersAvatar">S</div>
+                <span id="ordersUserName">Loading account...</span>
+            </div>
+            <button class="orders-menu-close" id="ordersMenuClose" type="button" aria-label="Close navigation menu">&times;</button>
+        </div>
+
+        <p class="orders-menu-label">Menu</p>
+        <nav class="orders-menu-links" aria-label="Dashboard">
+            <a href="index.html">Overview</a>
+            <a href="jobs.html">Find Jobs</a>
+            <a href="services.html">Services Marketplace</a>
+            <a href="orders.html" aria-current="page">My Orders</a>
+            <a href="wallet.html">Wallet</a>
+            <a href="profile.html">My Profile</a>
+        </nav>
+
+        <a class="orders-menu-marketplace" href="services.html">Explore Services</a>
+        <button class="orders-menu-action" id="refreshOrders" type="button">Refresh Orders</button>
+        <button class="orders-menu-action" id="ordersLogout" type="button">Log out</button>
+    </aside>
+
+    <div id="ordersNotice" class="orders-notice" role="status" aria-live="polite">
+        Payments stay held until the buyer approves the work. Buyers can request revisions up to the number included when they placed the order.
+    </div>
+
+    <div class="order-stats">
+
+        <div class="order-stat">
+            <span>Total Orders</span>
+            <h2 id="totalOrders">0</h2>
+        </div>
+
+        <div class="order-stat">
+            <span>Pending</span>
+            <h2 id="pendingOrders">0</h2>
+        </div>
+
+        <div class="order-stat">
+            <span>In Progress</span>
+            <h2 id="activeOrders">0</h2>
+        </div>
+
+        <div class="order-stat">
+            <span>Awaiting Review</span>
+            <h2 id="submittedOrders">0</h2>
+        </div>
+
+        <div class="order-stat">
+            <span>Completed</span>
+            <h2 id="completedOrders">0</h2>
+        </div>
+
+    </div>
+
+
+    <div class="orders-filter">
+
+        <button class="active" data-filter="all">All Orders</button>
+
+        <button data-filter="pending">Pending</button>
+
+        <button data-filter="in_progress">In Progress</button>
+
+        <button data-filter="submitted">Awaiting Review</button>
+
+        <button data-filter="revision_requested">Revision Requested</button>
+
+        <button data-filter="completed">Completed</button>
+
+        <button data-filter="disputed">Disputed</button>
+
+    </div>
+
+
+    <div id="ordersList" class="orders-list">
+
+        <p>Loading your orders...</p>
+
+    </div>
+
+</div>
+
+<div class="delivery-modal" id="revisionModal" aria-hidden="true">
+    <section class="delivery-dialog" role="dialog" aria-modal="true" aria-labelledby="revisionDialogTitle">
+        <div class="delivery-dialog-header">
+            <div>
+                <h2 id="revisionDialogTitle">Request a Revision</h2>
+                <p id="revisionAllowanceMessage">Describe the changes you need. Payment remains held while the seller revises the delivery.</p>
+            </div>
+            <button class="delivery-close" id="revisionClose" type="button" aria-label="Close revision request">&times;</button>
+        </div>
+        <form id="revisionForm">
+            <label for="revisionMessage">Changes requested</label>
+            <textarea
+                id="revisionMessage"
+                required
+                minlength="3"
+                maxlength="2000"
+                placeholder="Clearly explain what needs to be changed."
+            ></textarea>
+            <p class="delivery-form-error" id="revisionFormError" role="alert"></p>
+            <div class="delivery-dialog-actions">
+                <button class="secondary" id="revisionCancel" type="button">Cancel</button>
+                <button id="revisionSubmit" type="submit">Send Revision Request</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="delivery-modal" id="deliveryModal" aria-hidden="true">
+    <section class="delivery-dialog" role="dialog" aria-modal="true" aria-labelledby="deliveryDialogTitle">
+        <div class="delivery-dialog-header">
+            <div>
+                <h2 id="deliveryDialogTitle">Submit Your Delivery</h2>
+                <p>Share your finished or revised work with the buyer. Payment stays held until they approve it.</p>
+            </div>
+            <button class="delivery-close" id="deliveryClose" type="button" aria-label="Close delivery form">&times;</button>
+        </div>
+        <form id="deliveryForm">
+            <label for="deliveryMessage">Delivery note and links</label>
+            <textarea
+                id="deliveryMessage"
+                required
+                minlength="3"
+                maxlength="5000"
+                placeholder="Explain what you completed. Include any shareable links here."
+            ></textarea>
+
+            <label for="deliveryFiles">Attach files (optional)</label>
+            <input
+                id="deliveryFiles"
+                type="file"
+                multiple
+                accept=".pdf,.doc,.docx,.zip,.txt,.csv,.jpg,.jpeg,.png,.webp"
+            >
+            <p class="delivery-help">Up to 5 files, 10 MB each. Files are private to the order.</p>
+            <p class="delivery-form-error" id="deliveryFormError" role="alert"></p>
+
+            <div class="delivery-dialog-actions">
+                <button class="secondary" id="deliveryCancel" type="button">Cancel</button>
+                <button id="deliverySubmit" type="submit">Submit for Buyer Review</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-avatar.js"></script>
+
+<script>
+    const SUPABASE_URL = "https://gykkocmrjfjocmwjwfst.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WSvJdtO4jRhbXw4PZexD0w_gBEiCkFT";
+    const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    let currentOrders = [];
+    let currentFilter = "all";
+    let currentUser = null;
+    let selectedDeliveryOrderId = null;
+    let deliveryDialogTrigger = null;
+    let selectedRevisionOrderId = null;
+    let revisionDialogTrigger = null;
+
+    async function initializeOrders() {
+        const ordersList = document.getElementById("ordersList");
+        if (!supabaseClient) {
+            showOrdersError("Unable to connect to StudentPlug. Check your internet connection and reload.");
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            console.error("Unable to check the session:", error);
+            showOrdersError("Unable to verify your sign-in. Please refresh the page.");
+            return;
+        }
+        if (!data.session) {
+            window.location.href = "../login.html";
+            return;
+        }
+
+        currentUser = data.session.user;
+        document.getElementById("ordersLogout").addEventListener("click", logout);
+        document.getElementById("refreshOrders").addEventListener("click", loadOrders);
+        setupDeliveryDialog();
+        setupRevisionDialog();
+        document.querySelectorAll(".orders-filter button").forEach(button => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".orders-filter button")
+                    .forEach(item => item.classList.remove("active"));
+                button.classList.add("active");
+                currentFilter = button.dataset.filter;
+                displayOrders();
+            });
+        });
+
+        await loadAccountProfile();
+        await loadOrders();
+    }
+
+    async function loadAccountProfile() {
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("full_name, profile_image_url")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (error) {
+            console.error("Unable to load account details:", error);
+        }
+        const name = data?.full_name ||
+            currentUser.user_metadata?.full_name ||
+            currentUser.email ||
+            "StudentPlug User";
+        document.getElementById("ordersUserName").textContent = name;
+        window.setAccountAvatar(
+            document.getElementById("ordersAvatar"),
+            data?.profile_image_url,
+            name,
+            `${name}'s profile picture`
+        );
+    }
+
+
+    async function loadOrders() {
+        const container = document.getElementById("ordersList");
+        container.textContent = "Loading your orders...";
+        const { data, error } = await supabaseClient
+            .from("service_orders")
+            .select("*, services(title)")
+            .or(`buyer_id.eq.${currentUser.id},seller_id.eq.${currentUser.id}`)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("Unable to load orders:", error);
+            showOrdersError(`Unable to load orders: ${error.message}`);
+            return;
+        }
+
+        const orders = data || [];
+        if (!orders.length) {
+            currentOrders = [];
+            updateOrderStats();
+            displayOrders();
+            return;
+        }
+
+        const orderIds = orders.map(order => order.id);
+        const [paymentResult, disputeResult, deliveryResult] = await Promise.all([
+            supabaseClient
+                .from("service_order_payments")
+                .select("order_id, status, seller_net_kobo")
+                .in("order_id", orderIds),
+            supabaseClient
+                .from("order_disputes")
+                .select("order_id, status, reason, details, resolution")
+                .in("order_id", orderIds),
+            supabaseClient
+                .from("service_order_deliveries")
+                .select("order_id, seller_id, revision_number, message, file_paths, created_at")
+                .in("order_id", orderIds)
+                .order("revision_number", { ascending: false })
+        ]);
+        if (paymentResult.error || disputeResult.error || deliveryResult.error) {
+            const loadError = paymentResult.error || disputeResult.error || deliveryResult.error;
+            console.error("Unable to load payment, dispute, or delivery details:", loadError);
+            showOrdersError(`Unable to load order details: ${loadError.message}`);
+            return;
+        }
+
+        const paymentsByOrder = new Map(
+            (paymentResult.data || []).map(payment => [payment.order_id, payment])
+        );
+        const disputesByOrder = new Map(
+            (disputeResult.data || []).map(dispute => [dispute.order_id, dispute])
+        );
+        const deliveriesByOrder = new Map();
+        (deliveryResult.data || []).forEach(delivery => {
+            if (!deliveriesByOrder.has(delivery.order_id)) {
+                deliveriesByOrder.set(delivery.order_id, {
+                    ...delivery,
+                    files: []
+                });
+            }
+        });
+        const signedFiles = await Promise.all(
+            [...deliveriesByOrder.values()].flatMap(delivery =>
+                (delivery.file_paths || []).map(async path => {
+                    const { data: signedData, error: signedError } = await supabaseClient
+                        .storage
+                        .from("service-order-deliveries")
+                        .createSignedUrl(path, 3600);
+                    if (signedError) {
+                        console.error("Unable to create a delivery file link:", signedError);
+                        return { orderId: delivery.order_id, path, url: null };
+                    }
+                    return {
+                        orderId: delivery.order_id,
+                        path,
+                        url: signedData?.signedUrl || null
+                    };
+                })
+            )
+        );
+        signedFiles.forEach(file => {
+            deliveriesByOrder.get(file.orderId)?.files.push(file);
+        });
+        currentOrders = orders.map(order => ({
+            ...order,
+            payment: paymentsByOrder.get(order.id) || null,
+            dispute: disputesByOrder.get(order.id) || null,
+            delivery: deliveriesByOrder.get(order.id) || null
+        }));
+
+        document.getElementById("ordersNotice").classList.remove("error");
+        updateOrderStats();
+        displayOrders();
+    }
+
+    function showOrdersError(message) {
+        const notice = document.getElementById("ordersNotice");
+        notice.classList.add("error");
+        notice.textContent = message;
+        document.getElementById("ordersList").textContent = message;
+    }
+
+    function updateOrderStats() {
+        document.getElementById("totalOrders").textContent =
+            currentOrders.length;
+
+        document.getElementById("pendingOrders").textContent =
+            currentOrders.filter(order => order.status === "pending").length;
+
+        document.getElementById("activeOrders").textContent =
+            currentOrders.filter(order =>
+                ["in_progress", "revision_requested"].includes(order.status)
+            ).length;
+
+        document.getElementById("submittedOrders").textContent =
+            currentOrders.filter(order => order.status === "submitted").length;
+
+        document.getElementById("completedOrders").textContent =
+            currentOrders.filter(order =>
+                order.status === "completed"
+            ).length;
+    }
+
+
+    function displayOrders() {
+        const container = document.getElementById("ordersList");
+
+        container.replaceChildren();
+
+        const filtered = currentFilter === "all"
+            ? currentOrders
+            : currentOrders.filter(order => {
+                if (currentFilter === "disputed") {
+                    return order.payment?.status === "disputed" ||
+                        ["open", "investigating"].includes(order.dispute?.status);
+                }
+                return order.status === currentFilter;
+            });
+
+        if (!filtered.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-orders";
+            empty.textContent = "No orders found in this category.";
+
+            container.appendChild(empty);
+
+            return;
+        }
+
+        filtered.forEach(order => {
+            const card = document.createElement("article");
+            card.className = "order-card";
+
+            const header = document.createElement("div");
+            header.className = "order-card-header";
+
+            const info = document.createElement("div");
+
+            const title = document.createElement("h3");
+            title.textContent = order.services?.title || "Service Order";
+
+            const id = document.createElement("p");
+            id.className = "order-meta";
+            id.textContent = `Order ID: ${order.id}`;
+
+            info.append(title, id);
+
+            const status = document.createElement("span");
+            status.className = `order-status ${order.status || ""}`;
+            status.textContent = formatStatus(order.status);
+
+            header.append(info, status);
+
+            const amount = document.createElement("p");
+            amount.className = "order-price";
+            amount.textContent = `Order total: ${formatMoney(order.price)}`;
+
+            const role = document.createElement("p");
+            role.textContent =
+                order.buyer_id === currentUser.id
+                    ? "Your role: Customer"
+                    : "Your role: Service provider";
+
+            const funds = document.createElement("p");
+            funds.className = "order-funds";
+            funds.textContent = order.payment
+                ? `Payment protection: ${formatStatus(order.payment.status)}`
+                : "Payment protection: no payment recorded";
+
+            card.append(header, amount, role, funds);
+            const revisions = document.createElement("p");
+            revisions.textContent =
+                `Revisions used: ${order.revisions_used || 0} of ${order.revisions_allowed || 0}`;
+            card.appendChild(revisions);
+            if (order.status === "revision_requested" && order.revision_request) {
+                const request = document.createElement("p");
+                request.className = "order-requirements";
+                request.textContent = `Buyer revision request: ${order.revision_request}`;
+                card.appendChild(request);
+            }
+            if (order.seller_id === currentUser.id && order.payment) {
+                const sellerNet = document.createElement("p");
+                sellerNet.textContent =
+                    `Your net after commission: ${formatMoney(Number(order.payment.seller_net_kobo) / 100)}`;
+                card.appendChild(sellerNet);
+            }
+
+            if (order.requirements) {
+                const requirements = document.createElement("p");
+                requirements.className = "order-requirements";
+                requirements.textContent = `Requirements: ${order.requirements}`;
+                card.appendChild(requirements);
+            }
+
+            if (order.delivery) {
+                const delivery = document.createElement("section");
+                delivery.className = "delivery-content";
+
+                const deliveryTitle = document.createElement("h4");
+                deliveryTitle.textContent =
+                    `Seller delivery${order.delivery.revision_number ? ` (revision ${order.delivery.revision_number})` : ""}`;
+                delivery.appendChild(deliveryTitle);
+
+                const deliveryMessage = document.createElement("p");
+                deliveryMessage.className = "delivery-message";
+                appendMessageWithLinks(deliveryMessage, order.delivery.message);
+                delivery.appendChild(deliveryMessage);
+
+                if (order.delivery.files.length) {
+                    const files = document.createElement("div");
+                    files.className = "delivery-files";
+                    order.delivery.files.forEach(file => {
+                        if (!file.url) {
+                            const unavailable = document.createElement("span");
+                            unavailable.textContent =
+                                `${getDeliveryFileName(file.path)} — download link unavailable; refresh to retry.`;
+                            files.appendChild(unavailable);
+                            return;
+                        }
+
+                        const link = document.createElement("a");
+                        link.href = file.url;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = `Download ${getDeliveryFileName(file.path)}`;
+                        files.appendChild(link);
+                    });
+                    delivery.appendChild(files);
+                }
+
+                const submittedAt = document.createElement("p");
+                submittedAt.className = "order-meta";
+                submittedAt.textContent =
+                    `Submitted: ${new Date(order.delivery.created_at).toLocaleString("en-NG")}`;
+                delivery.appendChild(submittedAt);
+                card.appendChild(delivery);
+            }
+
+            if (order.dispute) {
+                const disputeInfo = document.createElement("p");
+                disputeInfo.textContent =
+                    `Dispute: ${formatStatus(order.dispute.status)} — ${order.dispute.reason}`;
+                card.appendChild(disputeInfo);
+                if (order.dispute.resolution) {
+                    const resolution = document.createElement("p");
+                    resolution.textContent = `Admin resolution: ${order.dispute.resolution}`;
+                    card.appendChild(resolution);
+                }
+            }
+
+            const created = document.createElement("p");
+            created.className = "order-meta";
+            created.textContent = `Placed: ${new Date(order.created_at).toLocaleString("en-NG")}`;
+            card.appendChild(created);
+
+            const actions = document.createElement("div");
+            actions.className = "order-actions";
+            const detailsLink = document.createElement("a");
+            detailsLink.href = `order-details.html?id=${encodeURIComponent(order.id)}`;
+            detailsLink.textContent = "Order Details";
+            actions.appendChild(detailsLink);
+            const activeDispute = ["open", "investigating"].includes(order.dispute?.status);
+            const canWork = order.payment?.status === "held" && !activeDispute;
+
+            if (
+                order.seller_id === currentUser.id &&
+                order.status === "pending" &&
+                canWork
+            ) {
+                actions.appendChild(
+                    createOrderButton(
+                        "Accept & Start Work",
+                        button => updateOrderStatus(order.id, "in_progress", button)
+                    )
+                );
+            }
+
+            if (
+                order.seller_id === currentUser.id &&
+                ["in_progress", "revision_requested"].includes(order.status) &&
+                canWork
+            ) {
+                actions.appendChild(
+                    createOrderButton(
+                        order.status === "revision_requested"
+                            ? "Submit Revised Delivery"
+                            : "Submit Delivery",
+                        button => openDeliveryDialog(order.id, button)
+                    )
+                );
+            }
+
+            if (
+                order.buyer_id === currentUser.id &&
+                order.status === "submitted" &&
+                canWork
+            ) {
+                if ((order.revisions_used || 0) < (order.revisions_allowed || 0)) {
+                    actions.appendChild(
+                        createOrderButton(
+                            "Request a Revision",
+                            button => openRevisionDialog(order.id, button),
+                            "secondary"
+                        )
+                    );
+                }
+                actions.appendChild(
+                    createOrderButton(
+                        "Approve Delivery & Release Funds",
+                        button => updateOrderStatus(order.id, "completed", button)
+                    )
+                );
+            }
+
+            if (
+                order.payment?.status === "held" &&
+                ["pending", "in_progress", "submitted", "revision_requested"].includes(order.status) &&
+                !order.dispute
+            ) {
+                actions.appendChild(
+                    createOrderButton(
+                        "Open Dispute",
+                        () => openOrderDispute(order.id),
+                        "danger"
+                    )
+                );
+            }
+
+            if (order.payment?.status === "released" && order.seller_id === currentUser.id) {
+                const released = document.createElement("p");
+                released.textContent = "Order completed. Your net amount has been credited to your StudentPlug wallet.";
+                card.appendChild(released);
+            }
+
+            if (actions.childElementCount) card.appendChild(actions);
+
+            container.appendChild(card);
+        });
+    }
+
+
+    function createOrderButton(label, callback, variant = "") {
+        const button = document.createElement("button");
+        button.type = "button";
+        if (variant) button.classList.add(variant);
+        button.textContent = label;
+        button.addEventListener("click", () => callback(button));
+
+        return button;
+    }
+
+    function setupDeliveryDialog() {
+        const modal = document.getElementById("deliveryModal");
+        const form = document.getElementById("deliveryForm");
+
+        document.getElementById("deliveryClose").addEventListener("click", closeDeliveryDialog);
+        document.getElementById("deliveryCancel").addEventListener("click", closeDeliveryDialog);
+        form.addEventListener("submit", submitOrderDelivery);
+        modal.addEventListener("click", event => {
+            if (event.target === modal) closeDeliveryDialog();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && modal.classList.contains("open")) {
+                closeDeliveryDialog();
+            }
+        });
+    }
+
+    function setupRevisionDialog() {
+        const modal = document.getElementById("revisionModal");
+        const form = document.getElementById("revisionForm");
+
+        document.getElementById("revisionClose").addEventListener("click", closeRevisionDialog);
+        document.getElementById("revisionCancel").addEventListener("click", closeRevisionDialog);
+        form.addEventListener("submit", submitOrderRevision);
+        modal.addEventListener("click", event => {
+            if (event.target === modal) closeRevisionDialog();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && modal.classList.contains("open")) {
+                closeRevisionDialog();
+            }
+        });
+    }
+
+    function openDeliveryDialog(orderId, trigger) {
+        selectedDeliveryOrderId = orderId;
+        deliveryDialogTrigger = trigger;
+        document.getElementById("deliveryForm").reset();
+        document.getElementById("deliveryFormError").textContent = "";
+        document.getElementById("deliverySubmit").textContent =
+            currentOrders.find(order => order.id === orderId)?.status === "revision_requested"
+                ? "Submit Revised Work"
+                : "Submit for Buyer Review";
+        const modal = document.getElementById("deliveryModal");
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        document.getElementById("deliveryMessage").focus();
+    }
+
+    function closeDeliveryDialog() {
+        const modal = document.getElementById("deliveryModal");
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        selectedDeliveryOrderId = null;
+        if (deliveryDialogTrigger) deliveryDialogTrigger.focus();
+        deliveryDialogTrigger = null;
+    }
+
+    function openRevisionDialog(orderId, trigger) {
+        const order = currentOrders.find(item => item.id === orderId);
+        if (!order) return;
+
+        selectedRevisionOrderId = orderId;
+        revisionDialogTrigger = trigger;
+        document.getElementById("revisionForm").reset();
+        document.getElementById("revisionFormError").textContent = "";
+        document.getElementById("revisionAllowanceMessage").textContent =
+            `${order.revisions_allowed - order.revisions_used} included revision${order.revisions_allowed - order.revisions_used === 1 ? "" : "s"} remaining. Payment stays held while the seller revises the delivery.`;
+        const modal = document.getElementById("revisionModal");
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        document.getElementById("revisionMessage").focus();
+    }
+
+    function closeRevisionDialog() {
+        const modal = document.getElementById("revisionModal");
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        selectedRevisionOrderId = null;
+        if (revisionDialogTrigger) revisionDialogTrigger.focus();
+        revisionDialogTrigger = null;
+    }
+
+    async function submitOrderRevision(event) {
+        event.preventDefault();
+        const order = currentOrders.find(item => item.id === selectedRevisionOrderId);
+        const message = document.getElementById("revisionMessage").value.trim();
+        const errorElement = document.getElementById("revisionFormError");
+        const submitButton = document.getElementById("revisionSubmit");
+        errorElement.textContent = "";
+
+        if (
+            !order ||
+            order.buyer_id !== currentUser.id ||
+            order.status !== "submitted" ||
+            order.revisions_used >= order.revisions_allowed ||
+            order.payment?.status !== "held"
+        ) {
+            errorElement.textContent = "This order is no longer eligible for a revision. Refresh your orders.";
+            return;
+        }
+        if (message.length < 3 || message.length > 2000) {
+            errorElement.textContent = "Describe the requested changes in 3 to 2,000 characters.";
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending request...";
+        try {
+            const { error } = await supabaseClient.rpc("request_service_order_revision", {
+                p_order_id: order.id,
+                p_message: message
+            });
+            if (error) throw error;
+
+            closeRevisionDialog();
+            document.getElementById("ordersNotice").classList.remove("error");
+            document.getElementById("ordersNotice").textContent =
+                "Revision requested. The seller can resubmit the work; payment remains held until you approve it.";
+            await loadOrders();
+        } catch (error) {
+            console.error("Unable to request an order revision:", error);
+            errorElement.textContent = error.message || "Unable to request a revision.";
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Send Revision Request";
+        }
+    }
+
+    async function submitOrderDelivery(event) {
+        event.preventDefault();
+        const message = document.getElementById("deliveryMessage").value.trim();
+        const files = Array.from(document.getElementById("deliveryFiles").files || []);
+        const errorElement = document.getElementById("deliveryFormError");
+        const submitButton = document.getElementById("deliverySubmit");
+        const order = currentOrders.find(item => item.id === selectedDeliveryOrderId);
+        errorElement.textContent = "";
+
+        if (
+            !order ||
+            order.seller_id !== currentUser.id ||
+            !["in_progress", "revision_requested"].includes(order.status) ||
+            order.payment?.status !== "held"
+        ) {
+            errorElement.textContent = "This order is no longer available for delivery submission. Refresh your orders.";
+            return;
+        }
+        if (message.length < 3 || message.length > 5000) {
+            errorElement.textContent = "Enter a delivery note between 3 and 5,000 characters.";
+            return;
+        }
+        if (files.length > 5 || files.some(file => file.size > 10 * 1024 * 1024)) {
+            errorElement.textContent = "Attach no more than five files, with each file 10 MB or smaller.";
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Uploading and submitting...";
+        const uploadedPaths = [];
+
+        try {
+            for (const file of files) {
+                const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-120) || "delivery-file";
+                const path = `${order.id}/${currentUser.id}/${crypto.randomUUID()}-${safeName}`;
+                const { error: uploadError } = await supabaseClient
+                    .storage
+                    .from("service-order-deliveries")
+                    .upload(path, file, {
+                        cacheControl: "3600",
+                        contentType: file.type || undefined,
+                        upsert: false
+                    });
+
+                if (uploadError) throw uploadError;
+                uploadedPaths.push(path);
+            }
+
+            const { error: submitError } = await supabaseClient.rpc(
+                "submit_service_order_delivery",
+                {
+                    p_order_id: order.id,
+                    p_message: message,
+                    p_file_paths: uploadedPaths
+                }
+            );
+            if (submitError) throw submitError;
+
+            closeDeliveryDialog();
+            document.getElementById("ordersNotice").classList.remove("error");
+            document.getElementById("ordersNotice").textContent =
+                "Delivery submitted. Payment remains held until the buyer approves it.";
+            await loadOrders();
+        } catch (error) {
+            console.error("Unable to submit order delivery:", error);
+            let cleanupWarning = "";
+            if (uploadedPaths.length) {
+                const { error: cleanupError } = await supabaseClient
+                    .storage
+                    .from("service-order-deliveries")
+                    .remove(uploadedPaths);
+                if (cleanupError) {
+                    console.error("Unable to remove unsubmitted delivery files:", cleanupError);
+                    cleanupWarning = " Some uploaded files may need support cleanup.";
+                }
+            }
+            errorElement.textContent = `${error.message || "Unable to submit delivery."}${cleanupWarning}`;
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit for Buyer Review";
+        }
+    }
+
+    function appendMessageWithLinks(container, message) {
+        const urlPattern = /https?:\/\/[^\s<]+/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = urlPattern.exec(message)) !== null) {
+            container.appendChild(document.createTextNode(message.slice(lastIndex, match.index)));
+            const link = document.createElement("a");
+            link.href = match[0];
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = match[0];
+            container.appendChild(link);
+            lastIndex = match.index + match[0].length;
+        }
+
+        container.appendChild(document.createTextNode(message.slice(lastIndex)));
+    }
+
+    function getDeliveryFileName(path) {
+        const fileName = path.split("/").pop() || "";
+        return fileName.replace(
+            /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-/i,
+            ""
+        ) || "delivery attachment";
+    }
+
+    async function updateOrderStatus(orderId, newStatus, button) {
+        if (
+            newStatus === "completed" &&
+            !confirm("Approve the seller's delivery and release the held payment to their StudentPlug wallet?")
+        ) return;
+
+        button.disabled = true;
+        const { error } = await supabaseClient
+            .from("service_orders")
+            .update({ status: newStatus })
+            .eq("id", orderId);
+        if (error) {
+            console.error("Unable to update order:", error);
+            alert(error.message || "Unable to update the order. Try again.");
+            button.disabled = false;
+            return;
+        }
+        await loadOrders();
+    }
+
+    async function openOrderDispute(orderId) {
+        const reason = prompt("Briefly explain the issue (3–200 characters):");
+        if (reason === null) return;
+        if (reason.trim().length < 3 || reason.trim().length > 200) {
+            alert("Enter a dispute reason between 3 and 200 characters.");
+            return;
+        }
+
+        const details = prompt("Add any helpful details (optional):");
+        if (details === null) return;
+        if (details.length > 2000) {
+            alert("Additional details must be 2000 characters or fewer.");
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from("order_disputes")
+            .insert({
+                order_id: orderId,
+                reporter_id: currentUser.id,
+                reason: reason.trim(),
+                details: details.trim() || null
+            });
+        if (error) {
+            console.error("Unable to open order dispute:", error);
+            alert(error.message || "Unable to open the dispute. Try again.");
+            return;
+        }
+        await loadOrders();
+    }
+
+    function formatStatus(value) {
+        return String(value || "unknown")
+            .replaceAll("_", " ")
+            .replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function formatMoney(amount) {
+        return `₦${Number(amount || 0).toLocaleString("en-NG", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })}`;
+    }
+
+    function setupOrdersMenu() {
+        const menu = document.getElementById("ordersMenu");
+        const overlay = document.getElementById("ordersMenuOverlay");
+        const toggle = document.getElementById("ordersMenuToggle");
+        const closeButton = document.getElementById("ordersMenuClose");
+
+        function setOpen(isOpen, restoreFocus = false) {
+            menu.classList.toggle("open", isOpen);
+            overlay.classList.toggle("open", isOpen);
+            menu.setAttribute("aria-hidden", String(!isOpen));
+            overlay.setAttribute("aria-hidden", String(!isOpen));
+            toggle.setAttribute("aria-expanded", String(isOpen));
+            toggle.setAttribute(
+                "aria-label",
+                isOpen ? "Close navigation menu" : "Open navigation menu"
+            );
+            document.body.classList.toggle("orders-menu-open", isOpen);
+            if (isOpen) closeButton.focus();
+            else if (restoreFocus) toggle.focus();
+        }
+
+        toggle.addEventListener("click", () => {
+            setOpen(toggle.getAttribute("aria-expanded") !== "true");
+        });
+        closeButton.addEventListener("click", () => setOpen(false, true));
+        overlay.addEventListener("click", () => setOpen(false, true));
+        menu.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => setOpen(false));
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+                setOpen(false, true);
+            }
+        });
+    }
+
+    async function logout() {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+            console.error("Unable to sign out:", error);
+            alert(error.message || "Unable to sign out. Try again.");
+            return;
+        }
+        window.location.href = "../login.html";
+    }
+
+    setupOrdersMenu();
+    initializeOrders();
+</script>
+
+</body>
+</html>
