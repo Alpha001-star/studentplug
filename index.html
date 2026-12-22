@@ -5,6 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Discover jobs, monetize your skills and start earning while you study.">
+    <meta name="theme-color" content="#0b5f4d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="StudentPlug">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="apple-touch-icon" href="assets/app-icon-180.png">
     <title>StudentPlug - Your Campus, Your Skills, Your Money</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,6 +164,7 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; letter-spacing
     color: rgba(255, 255, 255, 0.88);
 }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.install-guidance { margin-top: 14px; max-width: 58ch; color: rgba(255, 255, 255, 0.88); }
 
 /* Interactive phone mockup */
 .hero-ticket {
@@ -448,7 +456,7 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; letter-spacing
     background: linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%);
     color: var(--white);
     padding: clamp(28px, 4.5vw, 56px);
-    min-height: 480px;
+    min-height: 520px;
     overflow: hidden;
     isolation: isolate;
     perspective: 1000px;
@@ -478,7 +486,7 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; letter-spacing
     from { opacity: 0; transform: translateY(18px) rotateX(-8deg); }
     to   { opacity: 1; transform: none; }
 }
-.panel-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 26px; }
+.panel-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 24px; }
 .panel-icon {
     display: grid; place-items: center;
     width: 84px; height: 84px;
@@ -499,8 +507,8 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; letter-spacing
     border-radius: 999px;
 }
 .panel h3 { font-size: clamp(2.1rem, 4.2vw, 3.2rem); font-weight: 800; }
-.panel .desc { margin: 14px 0 26px; font-size: 1.2rem; max-width: 34ch; color: rgba(255, 255, 255, 0.86); }
-.perks { display: grid; gap: 12px; margin-bottom: 34px; }
+.panel .desc { margin: 14px 0 24px; font-size: 1.2rem; max-width: 34ch; color: rgba(255, 255, 255, 0.86); }
+.perks { display: grid; gap: 12px; margin-bottom: 28px; }
 .perks li { display: flex; align-items: center; gap: 12px; font-weight: 500; }
 .perks li::before {
     content: "\2713";
@@ -614,7 +622,12 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; letter-spacing
     .tab-name { font-size: 1rem; white-space: nowrap; }
     .tab-arrow, .tab-soon { display: none; }
     .tab::after { left: 22px; right: 22px; }
-    .panels { min-height: 0; }
+    .panels { min-height: 0; padding: 32px; }
+    .panel-top { margin-bottom: 20px; }
+    .panel-icon { width: 72px; height: 72px; border-radius: 22px; font-size: 2.25rem; }
+    .panel h3 { font-size: clamp(2.1rem, 9vw, 3rem); }
+    .panel .desc { margin: 12px 0 20px; }
+    .perks { gap: 10px; margin-bottom: 24px; }
 }
 
 @media (max-width: 820px) {
@@ -640,7 +653,13 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; letter-spacing
     .stats { grid-template-columns: 1fr; }
     .stat { border-right: 0; border-bottom: 2px solid var(--ink); padding: 14px; }
     .stat:last-child { border-bottom: 0; }
-
+    .panels { padding: 24px; }
+    .panel-top { margin-bottom: 16px; }
+    .panel-icon { width: 64px; height: 64px; border-radius: 20px; font-size: 2rem; }
+    .panel h3 { font-size: clamp(2rem, 10vw, 2.5rem); }
+    .panel .desc { font-size: 1.05rem; }
+    .perks li { font-size: 0.95rem; }
+    .panel .btn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -800,7 +819,9 @@ html[data-theme="dark"] .screen-note {
                     <div class="hero-actions">
                         <a href="register.html" class="btn btn-yellow btn-lg">Start Earning</a>
                         <a href="#jobs" class="btn btn-outline btn-lg">Explore Opportunities</a>
+                        <button type="button" class="btn btn-outline btn-lg" id="download-app">Download application</button>
                     </div>
+                    <p class="install-guidance" id="install-guidance" role="status" aria-live="polite" hidden></p>
                 </div>
 
                 <div class="hero-ticket" aria-label="Interactive illustration of the StudentPlug app">
@@ -1044,6 +1065,55 @@ html[data-theme="dark"] .screen-note {
     </footer>
 
     <script>
+        // Install the web app where supported, and explain home-screen installation elsewhere.
+        (function () {
+            var installButton = document.getElementById('download-app');
+            var guidance = document.getElementById('install-guidance');
+            if (!installButton || !guidance) return;
+
+            var installPromptEvent = null;
+            function showGuidance(message) {
+                guidance.textContent = message;
+                guidance.hidden = false;
+            }
+
+            window.addEventListener('beforeinstallprompt', function (event) {
+                event.preventDefault();
+                installPromptEvent = event;
+            });
+
+            installButton.addEventListener('click', function () {
+                if (installPromptEvent) {
+                    var promptEvent = installPromptEvent;
+                    installPromptEvent = null;
+                    promptEvent.prompt();
+                    promptEvent.userChoice.then(function (choice) {
+                        showGuidance(choice.outcome === 'accepted'
+                            ? 'StudentPlug is being installed on this device.'
+                            : 'Installation was cancelled. You can install StudentPlug later from your browser menu.');
+                    }).catch(function () {
+                        showGuidance('To install StudentPlug, open your browser menu and choose Install app or Add to Home Screen.');
+                    });
+                    return;
+                }
+
+                if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+                    showGuidance('StudentPlug is already installed on this device.');
+                    return;
+                }
+
+                var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                showGuidance(isIOS
+                    ? 'To install on iPhone or iPad: open this page in Safari, tap Share, then choose Add to Home Screen.'
+                    : 'To install StudentPlug, open your browser menu and choose Install app or Add to Home Screen.');
+            });
+
+            window.addEventListener('appinstalled', function () {
+                showGuidance('StudentPlug is installed on this device.');
+            });
+        })();
+
         // Opportunities explorer: tabs, keyboard support and gentle autoplay
         (function () {
             var box = document.getElementById('services');
