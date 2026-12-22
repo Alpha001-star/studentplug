@@ -50,6 +50,29 @@
             cursor: pointer;
         }
 
+        .notification-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-to-dashboard {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 10px 14px;
+            border: 1px solid var(--theme-line, #718078);
+            border-radius: 7px;
+            color: var(--theme-text, #173b28);
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .back-to-dashboard:hover {
+            background: var(--theme-surface-2, #edf7f0);
+        }
+
         .notification-tabs {
             display: flex;
             gap: 10px;
@@ -142,6 +165,10 @@
                 flex-direction: column;
                 align-items: flex-start;
             }
+
+            .notification-header-actions {
+                flex-wrap: wrap;
+            }
         }
     </style>
 </head>
@@ -156,7 +183,10 @@
             <p>Stay updated with everything happening on StudentPlug.</p>
         </div>
 
-        <button id="markAllRead" disabled>Mark all as read</button>
+        <div class="notification-header-actions">
+            <a class="back-to-dashboard" href="index.html">← Back to Dashboard</a>
+            <button id="markAllRead" disabled>Mark all as read</button>
+        </div>
     </header>
 
     <div class="notification-tabs">
