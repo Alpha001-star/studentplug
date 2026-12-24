@@ -189,14 +189,34 @@
     async function loadAccountInformation() {
         const { data, error } = await supabaseClient
             .from("profiles")
-            .select("full_name,email,phone,role,university,department,level,company_name,profile_image_url")
+            .select("full_name,email,phone,role,account_type,university,department,level,company_name,profile_image_url")
             .eq("id", settingsUser.id)
             .single();
         if (error) {
             alert("Unable to load account information.");
             return;
         }
-        settingsRole = data.role;
+        const metadata = settingsUser.user_metadata || {};
+        const metadataRole = metadata.account_type || metadata.role || (metadata.company ? "employer" : null);
+        settingsRole = data.role || data.account_type || metadataRole || "student";
+        if (metadataRole === "employer" && settingsRole !== "employer") {
+            const { data: syncedProfile, error: syncError } = await supabaseClient
+                .from("profiles")
+                .upsert({
+                    id: settingsUser.id,
+                    role: "employer",
+                    account_type: "employer",
+                    company_name: metadata.company || data.company_name || null
+                })
+                .select()
+                .single();
+            if (syncError) {
+                console.error("Unable to sync employer account role:", syncError);
+            } else if (syncedProfile) {
+                Object.assign(data, syncedProfile);
+                settingsRole = "employer";
+            }
+        }
         currentProfile = data;
         const dashboardLink = document.getElementById("settingsDashboardLink");
         if (settingsRole === "employer") {

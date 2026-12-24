@@ -484,11 +484,27 @@ form > button[type="submit"]:disabled::after {
                         var meta = result.data.user?.user_metadata || {};
                         var { data: profile, error: profileError } = await client
                             .from('profiles')
-                            .select('role')
+                            .select('role,account_type,company_name')
                             .eq('id', result.data.user.id)
                             .maybeSingle();
                         if (profileError) throw profileError;
-                        var userRole = profile?.role || meta.account_type || meta.role || (meta.company ? 'employer' : 'student');
+                        var metadataRole = meta.account_type || meta.role || (meta.company ? 'employer' : null);
+                        var userRole = profile?.role || metadataRole || 'student';
+                        if (metadataRole === 'employer' && userRole !== 'employer') {
+                            var { error: roleSyncError } = await client
+                                .from('profiles')
+                                .upsert({
+                                    id: result.data.user.id,
+                                    role: 'employer',
+                                    account_type: 'employer',
+                                    company_name: meta.company || profile?.company_name || null
+                                });
+                            if (roleSyncError) {
+                                console.error('Unable to sync employer account role:', roleSyncError);
+                            } else {
+                                userRole = 'employer';
+                            }
+                        }
                         var pendingReferralCode = null;
                         try {
                             pendingReferralCode =
