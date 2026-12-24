@@ -198,24 +198,9 @@
         }
         const metadata = settingsUser.user_metadata || {};
         const metadataRole = metadata.account_type || metadata.role || (metadata.company ? "employer" : null);
-        settingsRole = data.role || metadataRole || "student";
-        if (metadataRole === "employer" && settingsRole !== "employer") {
-            const { data: syncedProfile, error: syncError } = await supabaseClient
-                .from("profiles")
-                .upsert({
-                    id: settingsUser.id,
-                    role: "employer",
-                    company_name: metadata.company || data.company_name || null
-                })
-                .select()
-                .single();
-            if (syncError) {
-                console.error("Unable to sync employer account role:", syncError);
-            } else if (syncedProfile) {
-                Object.assign(data, syncedProfile);
-                settingsRole = "employer";
-            }
-        }
+        settingsRole = metadataRole === "employer" || metadataRole === "student"
+            ? metadataRole
+            : (data.role || "student");
         currentProfile = data;
         const dashboardLink = document.getElementById("settingsDashboardLink");
         if (settingsRole === "employer") {
@@ -226,14 +211,14 @@
         showProfilePhoto(data.profile_image_url, data.full_name);
         document.getElementById("email").value = data.email || settingsUser.email || "";
         document.getElementById("phone").value = data.phone || "";
-        document.getElementById("accountRole").value = data.role;
-        if (data.role === "student") {
+        document.getElementById("accountRole").value = settingsRole;
+        if (settingsRole === "student") {
             document.getElementById("studentFields").hidden = false;
             document.getElementById("employerFields").hidden = true;
             document.getElementById("university").value = data.university || "";
             document.getElementById("department").value = data.department || "";
             document.getElementById("level").value = data.level || "";
-        } else if (data.role === "employer") {
+        } else if (settingsRole === "employer") {
             document.getElementById("studentFields").hidden = true;
             document.getElementById("employerFields").hidden = false;
             document.getElementById("companyName").value = data.company_name || "";
