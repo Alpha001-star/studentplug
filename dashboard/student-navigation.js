@@ -101,7 +101,7 @@
         sidebarHeader.append(sidebarBrand, closeButton);
         sidebar.appendChild(sidebarHeader);
 
-        const groups = [
+        const studentGroups = [
             {
                 title: "MENU",
                 links: [
@@ -150,37 +150,62 @@
             }
         ];
 
+        const employerGroups = [
+            {
+                title: "EMPLOYER MENU",
+                links: [
+                    ["🏠", "Overview", "employer.html"],
+                    ["💼", "My Job Listings", "employer.html#myJobs"],
+                    ["➕", "Post a Job", "employer.html#postJob"],
+                    ["👥", "Applicants", "employer.html#applications"],
+                    ["🎯", "Find Student Talent", "talent.html"],
+                    ["🏪", "Services Marketplace", "marketplace.html"],
+                    ["📦", "Orders", "orders.html"],
+                    ["💬", "Messages", "messages.html"],
+                    ["⚙️", "Settings", "settings.html"],
+                    ["❔", "Support Centre", "support.html"]
+                ]
+            }
+        ];
+
         const linksContainer = document.createElement("div");
         linksContainer.className = "student-shared-links";
-        let activeLinkSet = false;
-        groups.forEach(group => {
-            const label = document.createElement("div");
-            label.className = "student-shared-label";
-            label.textContent = group.title;
-            linksContainer.appendChild(label);
+        function renderGroups(groups) {
+            linksContainer.replaceChildren();
+            let activeLinkSet = false;
+            groups.forEach(group => {
+                const label = document.createElement("div");
+                label.className = "student-shared-label";
+                label.textContent = group.title;
+                linksContainer.appendChild(label);
 
-            const nav = document.createElement("nav");
-            nav.setAttribute("aria-label", group.title);
-            group.links.forEach(([icon, text, href]) => {
-                const link = document.createElement("a");
-                link.href = href;
-                link.className = "student-shared-link";
-                const iconElement = document.createElement("span");
-                iconElement.className = "student-shared-icon";
-                iconElement.setAttribute("aria-hidden", "true");
-                iconElement.textContent = icon;
-                const labelElement = document.createElement("span");
-                labelElement.textContent = text;
-                link.append(iconElement, labelElement);
-                if (!activeLinkSet && href.toLowerCase() === activePage) {
-                    link.setAttribute("aria-current", "page");
-                    activeLinkSet = true;
-                }
-                link.addEventListener("click", () => closeSidebar(false));
-                nav.appendChild(link);
+                const nav = document.createElement("nav");
+                nav.setAttribute("aria-label", group.title);
+                group.links.forEach(([icon, text, href]) => {
+                    const link = document.createElement("a");
+                    link.href = href;
+                    link.className = "student-shared-link";
+                    const iconElement = document.createElement("span");
+                    iconElement.className = "student-shared-icon";
+                    iconElement.setAttribute("aria-hidden", "true");
+                    iconElement.textContent = icon;
+                    const labelElement = document.createElement("span");
+                    labelElement.textContent = text;
+                    link.append(iconElement, labelElement);
+                    if (
+                        !activeLinkSet &&
+                        href.toLowerCase().split("#")[0] === activePage
+                    ) {
+                        link.setAttribute("aria-current", "page");
+                        activeLinkSet = true;
+                    }
+                    link.addEventListener("click", () => closeSidebar(false));
+                    nav.appendChild(link);
+                });
+                linksContainer.appendChild(nav);
             });
-            linksContainer.appendChild(nav);
-        });
+        }
+        renderGroups(studentGroups);
         sidebar.appendChild(linksContainer);
 
         const footer = document.createElement("div");
@@ -232,6 +257,21 @@
 
         document.body.prepend(header);
         document.body.append(overlay, sidebar);
+
+        function applyAccountRole(role) {
+            if (role !== "employer" && role !== "student") return;
+            document.documentElement.dataset.accountRole = role;
+            const isEmployer = role === "employer";
+            sidebar.setAttribute("aria-label", isEmployer ? "Employer navigation" : "Student navigation");
+            sidebarBrand.href = isEmployer ? "employer.html" : "index.html";
+            brand.href = isEmployer ? "employer.html" : "index.html";
+            renderGroups(isEmployer ? employerGroups : studentGroups);
+        }
+
+        document.addEventListener("studentplug-account-role", event => {
+            applyAccountRole(event.detail?.role);
+        });
+        applyAccountRole(document.documentElement.dataset.accountRole);
 
         let previousBodyOverflow = "";
         function openSidebar() {

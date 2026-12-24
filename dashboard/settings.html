@@ -201,6 +201,10 @@
         settingsRole = metadataRole === "employer" || metadataRole === "student"
             ? metadataRole
             : (data.role || "student");
+        document.documentElement.dataset.accountRole = settingsRole;
+        document.dispatchEvent(new CustomEvent("studentplug-account-role", {
+            detail: { role: settingsRole }
+        }));
         currentProfile = data;
         const dashboardLink = document.getElementById("settingsDashboardLink");
         if (settingsRole === "employer") {
