@@ -21,6 +21,11 @@
         .settings-card input:disabled { background: #f1f4f2; color: #777; }
         .settings-card button { width: 100%; padding: 14px; margin-top: 24px; background: #159447; border: none; border-radius: 7px; color: white; font-weight: bold; cursor: pointer; }
         .settings-card button:disabled { opacity: .6; cursor: wait; }
+        .profile-photo-row { display: flex; align-items: center; gap: 16px; }
+        .profile-photo-preview { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: #e7eee9; }
+        .profile-photo-placeholder { display: grid; place-items: center; color: #159447; font-size: 30px; font-weight: bold; }
+        .profile-photo-control { flex: 1; min-width: 0; }
+        .profile-photo-control input { padding: 10px; }
         #profileMessage, #passwordMessage { font-size: 13px; margin-top: 12px; }
         .danger-card button { background: #d93636; }
         .danger-card p { color: #777; font-size: 14px; }
@@ -33,6 +38,7 @@
             .settings-card { padding: 20px; }
             .settings-header { align-items: flex-start; flex-direction: column; }
             .theme-row { align-items: flex-start; flex-direction: column; }
+            .profile-photo-row { align-items: flex-start; }
         }
     </style>
 </head>
@@ -54,6 +60,15 @@
     <section class="settings-card">
         <h2>Personal Information</h2>
         <form id="profileForm">
+            <label for="profilePhoto">Profile Picture</label>
+            <div class="profile-photo-row">
+                <img id="profilePhotoPreview" class="profile-photo-preview" alt="Profile picture preview" hidden>
+                <div id="profilePhotoPlaceholder" class="profile-photo-preview profile-photo-placeholder" aria-hidden="true">S</div>
+                <div class="profile-photo-control">
+                    <input type="file" id="profilePhoto" accept="image/jpeg,image/png,image/webp">
+                    <small>JPG, PNG or WEBP; maximum 2 MB.</small>
+                </div>
+            </div>
             <label for="fullName">Full Name</label><input type="text" id="fullName" required>
             <label for="email">Email Address</label><input type="email" id="email" disabled>
             <label for="phone">Phone Number</label><input type="tel" id="phone" placeholder="Enter phone number">
@@ -104,6 +119,43 @@
     let settingsRole = null;
     const profileForm = document.getElementById("profileForm");
     const passwordForm = document.getElementById("passwordForm");
+    let currentProfile = null;
+    let selectedPhoto = null;
+
+    function showProfilePhoto(imageUrl, name) {
+        const preview = document.getElementById("profilePhotoPreview");
+        const placeholder = document.getElementById("profilePhotoPlaceholder");
+        const initial = (name || "S").trim().charAt(0).toUpperCase() || "S";
+        placeholder.textContent = initial;
+        preview.hidden = !imageUrl;
+        placeholder.hidden = Boolean(imageUrl);
+        if (imageUrl) preview.src = imageUrl;
+    }
+
+    document.getElementById("profilePhoto").addEventListener("change", event => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            alert("Please select a JPG, PNG or WEBP image.");
+            event.target.value = "";
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Your profile picture must not exceed 2 MB.");
+            event.target.value = "";
+            return;
+        }
+
+        selectedPhoto = file;
+        showProfilePhoto(URL.createObjectURL(file), document.getElementById("fullName").value);
+    });
+
+    document.getElementById("fullName").addEventListener("input", () => {
+        if (!selectedPhoto && !currentProfile?.profile_image_url) {
+            showProfilePhoto(null, document.getElementById("fullName").value);
+        }
+    });
 
     function updateThemeButton() {
         const button = document.getElementById("themeToggle");
@@ -137,7 +189,7 @@
     async function loadAccountInformation() {
         const { data, error } = await supabaseClient
             .from("profiles")
-            .select("full_name,email,phone,role,university,department,level,company_name")
+            .select("full_name,email,phone,role,university,department,level,company_name,profile_image_url")
             .eq("id", settingsUser.id)
             .single();
         if (error) {
@@ -145,12 +197,14 @@
             return;
         }
         settingsRole = data.role;
+        currentProfile = data;
         const dashboardLink = document.getElementById("settingsDashboardLink");
         if (settingsRole === "employer") {
             dashboardLink.href = "employer.html";
             dashboardLink.textContent = "← Employer Dashboard";
         }
         document.getElementById("fullName").value = data.full_name || "";
+        showProfilePhoto(data.profile_image_url, data.full_name);
         document.getElementById("email").value = data.email || settingsUser.email || "";
         document.getElementById("phone").value = data.phone || "";
         document.getElementById("accountRole").value = data.role;
@@ -188,15 +242,44 @@
             updates.company_name = document.getElementById("companyName").value.trim();
         }
         button.disabled = true;
-        const { error } = await supabaseClient
-            .from("profiles")
-            .update(updates)
-            .eq("id", settingsUser.id);
-        message.textContent = error
-            ? "Unable to update profile: " + error.message
-            : "Your information has been updated successfully.";
-        message.style.color = error ? "#d93636" : "#159447";
-        button.disabled = false;
+        try {
+            if (selectedPhoto) {
+                const extension = selectedPhoto.name.split(".").pop().toLowerCase();
+                const filePath = `${settingsUser.id}/${crypto.randomUUID()}.${extension}`;
+                const { data: uploadedPhoto, error: uploadError } = await supabaseClient.storage
+                    .from("profile-photos")
+                    .upload(filePath, selectedPhoto, {
+                        contentType: selectedPhoto.type,
+                        upsert: false
+                    });
+                if (uploadError) throw uploadError;
+
+                const { data: publicPhoto } = supabaseClient.storage
+                    .from("profile-photos")
+                    .getPublicUrl(uploadedPhoto.path);
+                updates.profile_image_url = publicPhoto.publicUrl;
+            }
+
+            const { data, error } = await supabaseClient
+                .from("profiles")
+                .update(updates)
+                .eq("id", settingsUser.id)
+                .select()
+                .single();
+            if (error) throw error;
+
+            currentProfile = data;
+            selectedPhoto = null;
+            document.getElementById("profilePhoto").value = "";
+            showProfilePhoto(data.profile_image_url, data.full_name);
+            message.textContent = "Your information has been updated successfully.";
+            message.style.color = "#159447";
+        } catch (error) {
+            message.textContent = "Unable to update profile: " + error.message;
+            message.style.color = "#d93636";
+        } finally {
+            button.disabled = false;
+        }
     });
 
     passwordForm.addEventListener("submit", async event => {
