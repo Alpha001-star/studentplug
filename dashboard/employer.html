@@ -314,6 +314,8 @@ h1, h2, h3, h4 {
 .employer-avatar {
     width: 42px;
     height: 42px;
+    border: 0;
+    padding: 0;
     border-radius: 50%;
     background: var(--primary);
     color: var(--gold);
@@ -324,12 +326,39 @@ h1, h2, h3, h4 {
     font-size: 16px;
     box-shadow: 0 2px 8px rgba(11, 95, 77, 0.25);
     overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .employer-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+.employer-avatar:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(11, 95, 77, 0.32);
+}
+
+.employer-avatar.uploading {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.employer-profile-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.employer-avatar-status {
+    min-height: 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
 }
 
 /* ===== WELCOME SECTION ===== */
@@ -1162,8 +1191,23 @@ h1, h2, h3, h4 {
             </div>
 
             <div class="employer-profile">
-                <div class="employer-avatar" id="employerAvatar">E</div>
-                <span id="employerName">Employer</span>
+                <button
+                    type="button"
+                    class="employer-avatar"
+                    id="employerAvatar"
+                    title="Update profile picture"
+                    aria-label="Update profile picture"
+                >E</button>
+                <div class="employer-profile-actions">
+                    <span id="employerName">Employer</span>
+                    <span class="employer-avatar-status" id="employerAvatarStatus" role="status" aria-live="polite"></span>
+                </div>
+                <input
+                    type="file"
+                    id="employerProfilePhoto"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                >
             </div>
 
         </header>
@@ -1659,6 +1703,83 @@ document.addEventListener("DOMContentLoaded", async () => {
         companyName,
         `${companyName}'s profile picture`
     );
+
+    const employerAvatar = document.getElementById("employerAvatar");
+    const employerProfilePhoto = document.getElementById("employerProfilePhoto");
+    const employerAvatarStatus = document.getElementById("employerAvatarStatus");
+
+    employerAvatar.addEventListener("click", () => employerProfilePhoto.click());
+
+    employerProfilePhoto.addEventListener("change", async event => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!allowedTypes.includes(file.type)) {
+            employerAvatarStatus.textContent = "JPG, PNG or WEBP only";
+            employerAvatarStatus.style.color = "#a32217";
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            employerAvatarStatus.textContent = "Maximum size is 2MB";
+            employerAvatarStatus.style.color = "#a32217";
+            event.target.value = "";
+            return;
+        }
+
+        employerAvatar.classList.add("uploading");
+        employerAvatarStatus.textContent = "Uploading...";
+        employerAvatarStatus.style.color = "var(--muted)";
+
+        try {
+            const extension = file.name.split(".").pop().toLowerCase();
+            const filePath = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+
+            const { data: uploadData, error: uploadError } =
+                await supabaseClient.storage
+                    .from("profile-photos")
+                    .upload(filePath, file, {
+                        contentType: file.type,
+                        upsert: false
+                    });
+
+            if (uploadError) throw uploadError;
+
+            const { data: publicData } = supabaseClient.storage
+                .from("profile-photos")
+                .getPublicUrl(uploadData.path);
+
+            const imageURL = publicData.publicUrl;
+            const { data: updatedProfile, error: updateError } =
+                await supabaseClient
+                    .from("profiles")
+                    .update({ profile_image_url: imageURL })
+                    .eq("id", currentUser.id)
+                    .select()
+                    .single();
+
+            if (updateError) throw updateError;
+
+            employerProfile = updatedProfile;
+            window.setAccountAvatar(
+                employerAvatar,
+                imageURL,
+                companyName,
+                `${companyName}'s profile picture`
+            );
+            employerAvatarStatus.textContent = "Photo updated";
+            employerAvatarStatus.style.color = "#0b5f4d";
+        } catch (error) {
+            console.error("Employer profile photo update error:", error);
+            employerAvatarStatus.textContent = error.message || "Upload failed";
+            employerAvatarStatus.style.color = "#a32217";
+        } finally {
+            employerAvatar.classList.remove("uploading");
+            event.target.value = "";
+        }
+    });
 
     // COMPANY NAME DEFAULT
     if (companyName && companyName !== "Employer") {
