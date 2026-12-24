@@ -1654,7 +1654,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         userMetadata.account_type === "employer" ||
         userMetadata.role === "employer" ||
         profile.role === "employer" ||
-        profile.account_type === "employer" ||
         Boolean(userMetadata.company) ||
         Boolean(profile.company_name);
 
@@ -1666,7 +1665,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 .upsert({
                     id: currentUser.id,
                     role: "employer",
-                    account_type: "employer",
                     company_name: userMetadata.company || profile.company_name || null
                 });
             profile.role = "employer";

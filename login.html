@@ -484,7 +484,7 @@ form > button[type="submit"]:disabled::after {
                         var meta = result.data.user?.user_metadata || {};
                         var { data: profile, error: profileError } = await client
                             .from('profiles')
-                            .select('role,account_type,company_name')
+                            .select('role,company_name')
                             .eq('id', result.data.user.id)
                             .maybeSingle();
                         if (profileError) throw profileError;
@@ -496,7 +496,6 @@ form > button[type="submit"]:disabled::after {
                                 .upsert({
                                     id: result.data.user.id,
                                     role: 'employer',
-                                    account_type: 'employer',
                                     company_name: meta.company || profile?.company_name || null
                                 });
                             if (roleSyncError) {
