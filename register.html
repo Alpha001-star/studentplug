@@ -310,6 +310,51 @@ form > button[type="submit"]:disabled::after {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.oauth-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+.oauth-divider::before,
+.oauth-divider::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--line);
+}
+.google-auth-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 18px;
+    color: var(--ink);
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    font: 700 1rem var(--font-body);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.google-auth-button:hover {
+    background: var(--paper);
+    border-color: #b7cbc3;
+    transform: translateY(-1px);
+}
+.google-auth-button:disabled { opacity: 0.7; cursor: wait; }
+.google-mark {
+    font-family: Arial, sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    background: conic-gradient(from -45deg, #4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 75%, #ea4335 75%);
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+}
+
 .switch-auth { margin-top: 24px; text-align: center; color: var(--muted); }
 
 /* ===== Reset password page ===== */
@@ -481,6 +526,11 @@ form > button[type="submit"]:disabled::after {
                     <div id="message" role="status" aria-live="polite"></div>
 
                     <button type="submit" id="registerBtn">Create Account</button>
+                    <div class="oauth-divider" aria-hidden="true">or</div>
+                    <button type="button" class="google-auth-button" id="googleRegisterBtn">
+                        <span class="google-mark" aria-hidden="true">G</span>
+                        Continue with Google
+                    </button>
                 </form>
 
                 <p class="switch-auth">Already have an account? <a href="login.html">Login</a></p>
@@ -562,10 +612,172 @@ form > button[type="submit"]:disabled::after {
                 showMessage(message, 'Authentication is unavailable. Check the Supabase setup and reload this page.', 'error');
             }
 
+            var googleRegisterButton = document.getElementById('googleRegisterBtn');
+            var googleSignupStorageKey = 'studentplug_google_signup_profile';
+
+            async function completeGoogleSignup() {
+                var params = new URLSearchParams(window.location.search);
+                var returnedFromOAuth = params.has('code') ||
+                    window.location.hash.includes('access_token=') ||
+                    params.has('error_description');
+                if (!returnedFromOAuth || !client) return;
+
+                showMessage(registerMessage, 'Completing Google sign-up...', '');
+                setBusy(googleRegisterButton, true);
+                try {
+                    var { data: sessionData, error: sessionError } = await client.auth.getSession();
+                    if (sessionError) throw sessionError;
+                    if (!sessionData.session) {
+                        var oauthError = params.get('error_description');
+                        throw new Error(oauthError || 'Google sign-up did not return an active session.');
+                    }
+
+                    var user = sessionData.session.user;
+                    var { data: existingProfile, error: existingProfileError } = await client
+                        .from('profiles')
+                        .select('role')
+                        .eq('id', user.id)
+                        .maybeSingle();
+                    if (existingProfileError) throw existingProfileError;
+
+                    var metadata = user.user_metadata || {};
+                    if (existingProfile) {
+                        sessionStorage.removeItem(googleSignupStorageKey);
+                        var existingRole = metadata.account_type || metadata.role || existingProfile.role || 'student';
+                        window.location.href = existingRole === 'admin'
+                            ? 'admin/index.html'
+                            : (existingRole === 'employer'
+                                ? 'dashboard/employer.html'
+                                : 'dashboard/index.html');
+                        return;
+                    }
+
+                    var pendingSignup = sessionStorage.getItem(googleSignupStorageKey);
+                    if (!pendingSignup) {
+                        throw new Error('Your sign-up details could not be restored. Please start Google sign-up again.');
+                    }
+                    var requestedProfile = JSON.parse(pendingSignup);
+                    var accountType = requestedProfile.account_type;
+                    if (!['student', 'employer'].includes(accountType)) {
+                        throw new Error('Choose a valid account type and try Google sign-up again.');
+                    }
+
+                    var profile = {
+                        ...requestedProfile,
+                        full_name: requestedProfile.full_name || metadata.full_name || metadata.name || '',
+                        account_type: accountType,
+                        role: accountType
+                    };
+                    var { error: metadataError } = await client.auth.updateUser({
+                        data: profile
+                    });
+                    if (metadataError) throw metadataError;
+
+                    var { error: profileError } = await client
+                        .from('profiles')
+                        .upsert({
+                            id: user.id,
+                            full_name: profile.full_name,
+                            phone: profile.phone || null,
+                            role: accountType,
+                            company_name: profile.company_name || null,
+                            university: profile.university || null,
+                            department: profile.department || null,
+                            level: profile.level || null,
+                            ambassador_code: profile.ambassador_code || null,
+                            profile_image_url: metadata.avatar_url || metadata.picture || null
+                        }, { onConflict: 'id' });
+                    if (profileError) throw profileError;
+
+                    var enteredReferralCode = document.getElementById('referralCode').value.trim() ||
+                        localStorage.getItem('studentplug_referral_code');
+                    if (enteredReferralCode) {
+                        var { error: referralError } = await client.rpc('apply_studentplug_referral', {
+                            p_referral_code: enteredReferralCode
+                        });
+                        if (referralError) {
+                            console.error('Referral claim failed:', referralError);
+                        } else {
+                            localStorage.removeItem('studentplug_referral_code');
+                        }
+                    }
+                    sessionStorage.removeItem(googleSignupStorageKey);
+                    localStorage.removeItem('studentplug_ambassador_code');
+                    window.location.href = accountType === 'employer'
+                        ? 'dashboard/employer.html'
+                        : 'dashboard/index.html';
+                } catch (error) {
+                    console.error('Google sign-up error:', error);
+                    showMessage(registerMessage, error.message || 'Could not complete Google sign-up.', 'error');
+                    setBusy(googleRegisterButton, false);
+                }
+            }
+
             var registerForm = document.getElementById('registerForm');
             if (registerForm) {
                 var registerMessage = document.getElementById('message');
                 var registerButton = document.getElementById('registerBtn');
+
+                googleRegisterButton.addEventListener('click', async function () {
+                    if (!client) {
+                        authUnavailable(registerMessage);
+                        return;
+                    }
+                    if (!document.getElementById('terms').checked) {
+                        showMessage(registerMessage, 'Please accept the Terms and Conditions and Privacy Policy to continue.', 'error');
+                        return;
+                    }
+
+                    var accountType = document.getElementById('accountType').value;
+                    var companyName = document.getElementById('company').value.trim();
+                    if (accountType === 'employer' && !companyName) {
+                        showMessage(registerMessage, 'Enter your company or business name to continue as an employer.', 'error');
+                        return;
+                    }
+
+                    var profile = {
+                        full_name: document.getElementById('fullName').value.trim(),
+                        phone: document.getElementById('phone').value.trim(),
+                        account_type: accountType,
+                        role: accountType,
+                        ambassador_code: accountType === 'student' && ambassadorInput
+                            ? ambassadorInput.value.trim().toUpperCase() || null
+                            : null
+                    };
+                    if (accountType === 'student') {
+                        profile.university = document.getElementById('university').value.trim();
+                        profile.department = document.getElementById('department').value.trim();
+                        profile.level = document.getElementById('level').value;
+                    } else {
+                        profile.company = companyName;
+                        profile.company_name = companyName;
+                    }
+
+                    try {
+                        sessionStorage.setItem(googleSignupStorageKey, JSON.stringify(profile));
+                    } catch (error) {
+                        showMessage(registerMessage, 'Unable to save sign-up details in this browser. Check your browser storage settings and try again.', 'error');
+                        return;
+                    }
+
+                    setBusy(googleRegisterButton, true);
+                    showMessage(registerMessage, '', '');
+                    try {
+                        var { error } = await client.auth.signInWithOAuth({
+                            provider: 'google',
+                            options: {
+                                redirectTo: new URL('register.html', window.location.href).href
+                            }
+                        });
+                        if (error) throw error;
+                    } catch (error) {
+                        sessionStorage.removeItem(googleSignupStorageKey);
+                        showMessage(registerMessage, error.message || 'Could not continue with Google.', 'error');
+                        setBusy(googleRegisterButton, false);
+                    }
+                });
+
+                completeGoogleSignup();
 
                 registerForm.addEventListener('submit', async function (event) {
                     event.preventDefault();

@@ -310,6 +310,51 @@ form > button[type="submit"]:disabled::after {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.oauth-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+.oauth-divider::before,
+.oauth-divider::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--line);
+}
+.google-auth-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 18px;
+    color: var(--ink);
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    font: 700 1rem var(--font-body);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.google-auth-button:hover {
+    background: var(--paper);
+    border-color: #b7cbc3;
+    transform: translateY(-1px);
+}
+.google-auth-button:disabled { opacity: 0.7; cursor: wait; }
+.google-mark {
+    font-family: Arial, sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    background: conic-gradient(from -45deg, #4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 75%, #ea4335 75%);
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+}
+
 .switch-auth { margin-top: 24px; text-align: center; color: var(--muted); }
 
 /* ===== Reset password page ===== */
@@ -412,6 +457,11 @@ form > button[type="submit"]:disabled::after {
                     <div id="message" role="status" aria-live="polite"></div>
 
                     <button type="submit" id="loginBtn">Login to Account</button>
+                    <div class="oauth-divider" aria-hidden="true">or</div>
+                    <button type="button" class="google-auth-button" id="googleLoginBtn">
+                        <span class="google-mark" aria-hidden="true">G</span>
+                        Continue with Google
+                    </button>
                 </form>
 
                 <p class="switch-auth">Don't have an account? <a href="register.html">Create Account</a></p>
@@ -461,10 +511,68 @@ form > button[type="submit"]:disabled::after {
                 showMessage(message, 'Authentication is unavailable. Check the Supabase setup and reload this page.', 'error');
             }
 
+            async function routeAuthenticatedUser(user) {
+                var meta = user.user_metadata || {};
+                var { data: profile, error: profileError } = await client
+                    .from('profiles')
+                    .select('role,company_name')
+                    .eq('id', user.id)
+                    .maybeSingle();
+                if (profileError) throw profileError;
+
+                var metadataRole = meta.account_type || meta.role || (meta.company ? 'employer' : null);
+                var userRole = metadataRole === 'employer' || metadataRole === 'student'
+                    ? metadataRole
+                    : (profile?.role || 'student');
+
+                if (!profile) {
+                    var { error: createProfileError } = await client
+                        .from('profiles')
+                        .upsert({
+                            id: user.id,
+                            full_name: meta.full_name || meta.name || null,
+                            role: userRole,
+                            company_name: meta.company_name || meta.company || null,
+                            profile_image_url: meta.avatar_url || meta.picture || null
+                        }, { onConflict: 'id' });
+                    if (createProfileError) throw createProfileError;
+                }
+
+                var pendingReferralCode = null;
+                try {
+                    pendingReferralCode = localStorage.getItem('studentplug_referral_code');
+                } catch (error) {
+                    console.error('Unable to read saved referral code:', error);
+                }
+                if (pendingReferralCode) {
+                    const { error: referralError } = await client.rpc('apply_studentplug_referral', {
+                        p_referral_code: pendingReferralCode
+                    });
+                    if (referralError) {
+                        console.error('Referral application:', referralError.message);
+                    } else {
+                        try {
+                            localStorage.removeItem('studentplug_referral_code');
+                        } catch (error) {
+                            console.error('Unable to clear saved referral code:', error);
+                        }
+                    }
+                }
+
+                if (userRole === 'admin') {
+                    window.location.href = 'admin/index.html';
+                } else if (userRole === 'employer') {
+                    window.location.href = 'dashboard/employer.html';
+                } else {
+                    window.location.href = 'dashboard/index.html';
+                }
+            }
+
             var loginForm = document.getElementById('loginForm');
             if (loginForm) {
                 var loginMessage = document.getElementById('message');
                 var loginButton = document.getElementById('loginBtn');
+                var googleButton = document.getElementById('googleLoginBtn');
 
                 loginForm.addEventListener('submit', async function (event) {
                     event.preventDefault();
@@ -481,52 +589,48 @@ form > button[type="submit"]:disabled::after {
                             password: document.getElementById('password').value
                         });
                         if (result.error) throw result.error;
-                        var meta = result.data.user?.user_metadata || {};
-                        var { data: profile, error: profileError } = await client
-                            .from('profiles')
-                            .select('role,company_name')
-                            .eq('id', result.data.user.id)
-                            .maybeSingle();
-                        if (profileError) throw profileError;
-                        var metadataRole = meta.account_type || meta.role || (meta.company ? 'employer' : null);
-                        var userRole = metadataRole === 'employer' || metadataRole === 'student'
-                            ? metadataRole
-                            : (profile?.role || 'student');
-                        var pendingReferralCode = null;
-                        try {
-                            pendingReferralCode =
-                                localStorage.getItem('studentplug_referral_code');
-                        } catch (error) {
-                            console.error('Unable to read saved referral code:', error);
-                        }
-                        if (pendingReferralCode) {
-                            const { error: referralError } =
-                                await client.rpc('apply_studentplug_referral', {
-                                    p_referral_code: pendingReferralCode
-                                });
-                            if (referralError) {
-                                console.error('Referral application:', referralError.message);
-                            } else {
-                                try {
-                                    localStorage.removeItem('studentplug_referral_code');
-                                } catch (error) {
-                                    console.error('Unable to clear referral code:', error);
-                                }
-                            }
-                        }
-                        if (userRole === 'admin') {
-                            window.location.href = 'admin/index.html';
-                        } else if (userRole === 'employer') {
-                            window.location.href = 'dashboard/employer.html';
-                        } else {
-                            window.location.href = 'dashboard/index.html';
-                        }
+                        await routeAuthenticatedUser(result.data.user);
                     } catch (error) {
                         showMessage(loginMessage, error.message || 'Could not log in.', 'error');
                     } finally {
                         setBusy(loginButton, false);
                     }
                 });
+
+                googleButton.addEventListener('click', async function () {
+                    if (!client) {
+                        authUnavailable(loginMessage);
+                        return;
+                    }
+                    googleButton.disabled = true;
+                    showMessage(loginMessage, '', '');
+                    try {
+                        var { error } = await client.auth.signInWithOAuth({
+                            provider: 'google',
+                            options: {
+                                redirectTo: new URL('login.html', window.location.href).href
+                            }
+                        });
+                        if (error) throw error;
+                    } catch (error) {
+                        showMessage(loginMessage, error.message || 'Could not continue with Google.', 'error');
+                        googleButton.disabled = false;
+                    }
+                });
+
+                var oauthReturned = new URLSearchParams(window.location.search).has('code') ||
+                    window.location.hash.includes('access_token=') ||
+                    new URLSearchParams(window.location.search).has('error_description');
+                if (oauthReturned && client) {
+                    showMessage(loginMessage, 'Completing Google sign-in...', '');
+                    client.auth.getSession().then(async function ({ data, error }) {
+                        if (error) throw error;
+                        if (!data.session) throw new Error('Google sign-in did not return an active session.');
+                        await routeAuthenticatedUser(data.session.user);
+                    }).catch(function (error) {
+                        showMessage(loginMessage, error.message || 'Could not complete Google sign-in.', 'error');
+                    });
+                }
             }
 
             // Floating coins drift with mouse
