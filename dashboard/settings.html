@@ -275,7 +275,11 @@
             message.textContent = "Your information has been updated successfully.";
             message.style.color = "#159447";
         } catch (error) {
-            message.textContent = "Unable to update profile: " + error.message;
+            console.error("Profile update error:", error);
+            const errorCode = error.code ? ` (${error.code})` : "";
+            const errorDetails = error.details || error.hint;
+            message.textContent = `Unable to update profile${errorCode}: ${error.message}` +
+                (errorDetails ? ` ${errorDetails}` : "");
             message.style.color = "#d93636";
         } finally {
             button.disabled = false;
