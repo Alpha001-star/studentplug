@@ -176,6 +176,35 @@ set
 
 drop policy if exists "Applicants can upload verification documents"
     on storage.objects;
+
+create or replace function public.user_has_unsubmitted_verification_document()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+    select exists (
+        select 1
+        from storage.objects as prior_document
+        where prior_document.bucket_id = 'verification-documents'
+          and (storage.foldername(prior_document.name))[1]
+                = (select auth.uid())::text
+          and not exists (
+              select 1
+              from public.verification_requests as submitted_request
+              where submitted_request.document_path = prior_document.name
+          )
+    );
+$$;
+
+alter function public.user_has_unsubmitted_verification_document()
+    owner to postgres;
+revoke all on function public.user_has_unsubmitted_verification_document()
+    from public, anon;
+grant execute on function public.user_has_unsubmitted_verification_document()
+    to authenticated;
+
 create policy "Applicants can upload verification documents"
     on storage.objects
     for insert
@@ -201,18 +230,7 @@ create policy "Applicants can upload verification documents"
             where pending_request.user_id = (select auth.uid())
               and pending_request.status = 'pending'
         )
-        and not exists (
-            select 1
-            from storage.objects as prior_document
-            where prior_document.bucket_id = 'verification-documents'
-              and (storage.foldername(prior_document.name))[1]
-                    = (select auth.uid())::text
-              and not exists (
-                  select 1
-                  from public.verification_requests as submitted_request
-                  where submitted_request.document_path = prior_document.name
-              )
-        )
+        and not public.user_has_unsubmitted_verification_document()
     );
 
 drop policy if exists "Applicants and admins can view verification documents"
