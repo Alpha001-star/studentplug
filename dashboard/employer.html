@@ -715,6 +715,13 @@ h1, h2, h3, h4 {
     gap: 16px;
 }
 
+.applicant-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .applicant-actions button {
     border: none;
     padding: 10px 18px;
@@ -1009,7 +1016,17 @@ h1, h2, h3, h4 {
     }
 
     .employer-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .topbar-left {
         align-items: flex-start;
+    }
+
+    .employer-profile {
+        margin-left: 58px;
     }
 
     .employer-welcome h1 {
@@ -1033,6 +1050,13 @@ h1, h2, h3, h4 {
     .applicant-item {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .applicant-actions {
+        width: 100%;
+        margin-top: 12px;
+        flex-direction: column;
+        align-items: flex-start;
     }
 
     .item-actions {
