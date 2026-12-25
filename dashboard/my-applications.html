@@ -25,8 +25,10 @@
         .status.accepted { background: #dff5e6; color: #159447; }
         .status.rejected { background: #ffe6e6; color: #b92e2e; }
         .status.reviewing { background: #dceeff; color: #1768a5; }
+        .application-card-highlight { outline: 2px solid #159447; box-shadow: 0 0 0 4px rgba(21, 148, 71, 0.15); }
         .actions { display: flex; gap: 9px; margin-top: 15px; }
         .actions a { padding: 10px 13px; border-radius: 7px; background: #159447; color: white; text-decoration: none; font-size: 12px; font-weight: bold; }
+        .application-link-status { margin-bottom: 14px; color: #b92e2e; }
         .empty, .loading { padding: 45px 20px; border: 1px dashed #ccd9d0; border-radius: 12px; background: white; color: #78847c; text-align: center; }
         @media (max-width: 600px) {
             .container { margin: 15px auto; padding: 12px; }
@@ -50,6 +52,7 @@
             <option value="rejected">Rejected</option>
         </select>
     </div>
+    <p id="applicationLinkStatus" class="application-link-status" role="status" aria-live="polite" hidden></p>
     <section id="applicationList" class="application-list">
         <div class="loading">Loading applications...</div>
     </section>
@@ -110,6 +113,30 @@
 
         applications = applicationsData || [];
         renderApplications();
+
+        const targetApplicationId = new URLSearchParams(location.search).get("application_id");
+        if (targetApplicationId) {
+            const isUuid =
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+                    .test(targetApplicationId);
+            const target = isUuid
+                ? document.getElementById(`application-${targetApplicationId}`)
+                : null;
+
+            if (!target) {
+                const status = document.getElementById("applicationLinkStatus");
+                status.textContent = isUuid
+                    ? "This application isn't available in your account."
+                    : "This application link is invalid.";
+                status.hidden = false;
+                return;
+            }
+
+            target.classList.add("application-card-highlight");
+            target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
     }
 
     function renderApplications() {
@@ -134,6 +161,7 @@
             const job = application.jobs || {};
             const card = document.createElement("article");
             card.className = "application-card";
+            card.id = `application-${application.id}`;
 
             const title = document.createElement("h2");
             title.textContent = job.title || "Job opportunity";

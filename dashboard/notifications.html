@@ -353,21 +353,34 @@
 
             const conversationId = notification.metadata?.conversation_id;
             const messageId = notification.metadata?.message_id;
+            const applicationId = notification.metadata?.application_id;
             const isMessageNotification =
                 notification.event_type === "message" &&
                 typeof conversationId === "string" &&
                 typeof messageId === "string" &&
                 /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId) &&
                 /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(messageId);
+            const isApplicationStatusNotification =
+                notification.event_type === "application" &&
+                typeof notification.metadata?.status === "string" &&
+                typeof applicationId === "string" &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(applicationId);
 
-            if (isMessageNotification) {
+            if (isMessageNotification || isApplicationStatusNotification) {
                 const link = document.createElement("a");
-                const params = new URLSearchParams({
-                    conversation_id: conversationId,
-                    message_id: messageId
-                });
+                if (isMessageNotification) {
+                    const params = new URLSearchParams({
+                        conversation_id: conversationId,
+                        message_id: messageId
+                    });
+                    link.href = `messages.html?${params}`;
+                } else {
+                    const params = new URLSearchParams({
+                        application_id: applicationId
+                    });
+                    link.href = `my-applications.html?${params}`;
+                }
                 link.className = "notification-open";
-                link.href = `messages.html?${params}`;
                 link.append(icon, content);
                 link.addEventListener("click", async event => {
                     event.preventDefault();
