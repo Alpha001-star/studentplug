@@ -1,0 +1,31 @@
+.page-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    max-width: 100%;
+    padding: 9px 14px;
+    border: 1px solid var(--theme-line, #dfe8e2);
+    border-radius: 8px;
+    background: var(--theme-surface, #ffffff);
+    color: var(--theme-primary, #159447);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.page-back-button:hover {
+    border-color: var(--theme-primary, #159447);
+    background: var(--theme-primary-soft, #edf8f0);
+    color: var(--theme-primary, #159447);
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+
+.page-back-button:focus-visible {
+    outline: 3px solid var(--theme-primary, #159447);
+    outline-offset: 2px;
+}
