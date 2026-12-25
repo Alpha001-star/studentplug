@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="stylesheet" href="../back-navigation.css">
     <script src="theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1323,7 +1324,7 @@ h1, h2, h3, h4 {
 
         if (isConfirmedEmployer) {
             jobsContainer.innerHTML =
-                `<div class="empty-state"><h3>Student account required</h3><p>This page is for student accounts. <a href="employer.html" style="color:var(--primary);font-weight:700;">Go to Employer Dashboard →</a></p></div>`;
+                `<div class="empty-state"><h3>Student account required</h3><p>This page is for student accounts. <a href="employer.html" class="page-navigation-button">Go to Employer Dashboard →</a></p></div>`;
             return;
         }
 

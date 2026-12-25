@@ -1,4 +1,5 @@
-.page-back-button {
+.page-back-button,
+.page-navigation-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -17,7 +18,8 @@
     transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
-.page-back-button:hover {
+.page-back-button:hover,
+.page-navigation-button:hover {
     border-color: var(--theme-primary, #159447);
     background: var(--theme-primary-soft, #edf8f0);
     color: var(--theme-primary, #159447);
@@ -25,7 +27,8 @@
     transform: translateY(-1px);
 }
 
-.page-back-button:focus-visible {
+.page-back-button:focus-visible,
+.page-navigation-button:focus-visible {
     outline: 3px solid var(--theme-primary, #159447);
     outline-offset: 2px;
 }
