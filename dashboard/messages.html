@@ -842,6 +842,7 @@
         <div class="welcome-icon" aria-hidden="true">✉</div>
         <h2>Start a conversation</h2>
         <p>Choose a recent chat or find a StudentPlug member to message.</p>
+        <p id="messageLinkStatus" role="status" aria-live="polite" hidden></p>
         <button id="welcomeNewChat" type="button">Start a new chat</button>
     </div>
 
@@ -1106,12 +1107,60 @@
 
         await loadConversations();
 
-        const targetUser = new URLSearchParams(location.search).get("user");
+        const params = new URLSearchParams(location.search);
+        const targetConversationId = params.get("conversation_id");
+        const targetMessageId = params.get("message_id");
 
-        if (targetUser) {
-            openNewChatPanel();
-            await openConversationWith(targetUser);
+        if (targetConversationId) {
+            const isUuid = value =>
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+            if (!isUuid(targetConversationId)) {
+                showMessageLinkStatus("This conversation link is invalid.");
+                return;
+            }
+
+            let conversation = conversationSummaries.get(targetConversationId);
+            if (!conversation) {
+                const { error: visibilityError } = await supabaseClient.rpc(
+                    "set_studentplug_conversation_hidden",
+                    {
+                        p_conversation_id: targetConversationId,
+                        p_hidden: false
+                    }
+                );
+                if (visibilityError) {
+                    console.error("Unable to reopen conversation from notification:", visibilityError);
+                    showMessageLinkStatus("This conversation is unavailable.");
+                    return;
+                }
+
+                await loadConversations();
+                conversation = conversationSummaries.get(targetConversationId);
+            }
+
+            if (!conversation) {
+                showMessageLinkStatus("This conversation is no longer available.");
+                return;
+            }
+
+            await openConversation(
+                targetConversationId,
+                conversation.profile,
+                isUuid(targetMessageId) ? targetMessageId : null
+            );
+        } else {
+            const targetUser = params.get("user");
+            if (targetUser) {
+                openNewChatPanel();
+                await openConversationWith(targetUser);
+            }
         }
+    }
+
+    function showMessageLinkStatus(message) {
+        const status = document.getElementById("messageLinkStatus");
+        status.textContent = message;
+        status.hidden = false;
     }
 
 

@@ -104,6 +104,26 @@
             border: 1px solid #e8eee9;
         }
 
+        .notification-open {
+            display: flex;
+            flex: 1;
+            min-width: 0;
+            align-items: flex-start;
+            gap: 15px;
+            border-radius: 8px;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .notification-open:hover h3 {
+            text-decoration: underline;
+        }
+
+        .notification-open:focus-visible {
+            outline: 2px solid #159447;
+            outline-offset: 3px;
+        }
+
         .notification-item.unread {
             border-left: 4px solid #159447;
             background: #f0faf3;
@@ -331,7 +351,45 @@
 
             content.append(title, message, date);
 
-            item.append(icon, content);
+            const conversationId = notification.metadata?.conversation_id;
+            const messageId = notification.metadata?.message_id;
+            const isMessageNotification =
+                notification.event_type === "message" &&
+                typeof conversationId === "string" &&
+                typeof messageId === "string" &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId) &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(messageId);
+
+            if (isMessageNotification) {
+                const link = document.createElement("a");
+                const params = new URLSearchParams({
+                    conversation_id: conversationId,
+                    message_id: messageId
+                });
+                link.className = "notification-open";
+                link.href = `messages.html?${params}`;
+                link.append(icon, content);
+                link.addEventListener("click", async event => {
+                    event.preventDefault();
+                    if (!notification.is_read) {
+                        const { error } = await supabaseClient
+                            .from("notifications")
+                            .update({ is_read: true })
+                            .eq("id", notification.id)
+                            .eq("user_id", notificationUser.id);
+
+                        if (error) {
+                            alert(notificationErrorMessage(error));
+                            return;
+                        }
+                    }
+
+                    window.location.href = link.href;
+                });
+                item.appendChild(link);
+            } else {
+                item.append(icon, content);
+            }
 
             if (!notification.is_read) {
                 const button = document.createElement("button");
