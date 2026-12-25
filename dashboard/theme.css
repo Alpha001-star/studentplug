@@ -1014,7 +1014,13 @@ html[data-theme="dark"] .search-section {
     border-color: var(--theme-line) !important;
 }
 
-html[data-theme="dark"] .search-box input,
+html[data-theme="dark"] .search-box input {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--theme-heading) !important;
+}
+
 html[data-theme="dark"] .marketplace-search input {
     background: var(--theme-surface-2) !important;
     color: var(--theme-heading) !important;
