@@ -60,8 +60,8 @@ function getDefaultApiKey(keySetEnv: string, legacyEnv: string) {
 
 function getPaystackSecret() {
     const secret = requiredEnv("PAYSTACK_SECRET_KEY");
-    if (!secret.startsWith("sk_test_")) {
-        throw new HttpError(500, "Configure a Paystack test secret key (sk_test_...).");
+    if (!secret.startsWith("sk_test_") && !secret.startsWith("sk_live_")) {
+        throw new HttpError(500, "Configure a valid Paystack secret key.");
     }
     return secret;
 }
@@ -514,7 +514,7 @@ Deno.serve(async request => {
                 typeof resultData?.authorization_url !== "string"
             ) {
                 console.error("Paystack initialization failed:", result);
-                throw new HttpError(502, "Paystack could not start the payment. Check your test key and try again.");
+                throw new HttpError(502, "Paystack could not start the payment. Check the configured secret key and try again.");
             }
 
             return jsonResponse({
