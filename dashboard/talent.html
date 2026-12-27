@@ -581,38 +581,21 @@
             Boolean(metadata.company) ||
             Boolean(account?.company_name);
 
-        if (!isEmployer) {
-            if (account?.role === "student") {
-                window.location.replace("jobs.html");
-                return;
-            }
-
-            showTalentError("Sign in with an employer account to search public student profiles.");
+        if (isEmployer && account?.role !== "employer") {
+            showTalentError(
+                "Your sign-in is marked as an employer, but your database profile role is not. Contact support to correct the account role."
+            );
             return;
         }
 
-        if (account?.role !== "employer") {
-            const { data: syncedProfile, error: syncError } = await supabaseClient
-                .from("profiles")
-                .upsert({
-                    id: session.user.id,
-                    role: "employer",
-                    company_name: metadata.company || account?.company_name || null
-                })
-                .select("role")
-                .maybeSingle();
+        if (account?.role === "student" && !isEmployer) {
+            window.location.replace("jobs.html");
+            return;
+        }
 
-            if (syncError) {
-                throw new Error(
-                    `Your employer account could not be synchronized: ${syncError.message}`
-                );
-            }
-
-            if (syncedProfile?.role !== "employer") {
-                throw new Error(
-                    "Your account is recognized as an employer, but its profile role was not updated. Please contact support."
-                );
-            }
+        if (!isEmployer || account?.role !== "employer") {
+            showTalentError("Sign in with an employer account to search public student profiles.");
+            return;
         }
 
         configureDiscoveryForEmployer();

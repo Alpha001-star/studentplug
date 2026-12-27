@@ -1657,44 +1657,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         Boolean(userMetadata.company) ||
         Boolean(profile.company_name);
 
-    let employerRoleSyncError = null;
-
-    // Keep the database role aligned with the authenticated employer account.
-    if (isEmployer && profile.role !== "employer") {
-        try {
-            const { data: syncedProfile, error: syncError } = await supabaseClient
-                .from("profiles")
-                .upsert({
-                    id: currentUser.id,
-                    role: "employer",
-                    company_name: userMetadata.company || profile.company_name || null
-                })
-                .select("role")
-                .maybeSingle();
-
-            if (syncError) throw syncError;
-            if (syncedProfile?.role !== "employer") {
-                throw new Error("The saved profile role is not employer.");
-            }
-
-            profile.role = syncedProfile.role;
-        } catch (e) {
-            console.warn("Could not sync employer role:", e);
-            employerRoleSyncError = e;
-        }
-    }
-
+    const employerRoleMismatch = isEmployer && profile.role !== "employer";
     const warningBanner = document.getElementById("accountWarningBanner");
-    if (!isEmployer || employerRoleSyncError) {
+    if (!isEmployer || employerRoleMismatch) {
         if (warningBanner) {
             warningBanner.style.display = "flex";
-            if (employerRoleSyncError) {
+            if (employerRoleMismatch) {
                 const warningText = warningBanner.querySelector(".banner-content div");
-                const reason = employerRoleSyncError instanceof Error
-                    ? employerRoleSyncError.message
-                    : String(employerRoleSyncError);
                 warningText.textContent =
-                    `Employer account setup issue: ${reason}`;
+                    "Employer account setup issue: your sign-in is marked as an employer, but your database profile role is not. Contact support to correct the account role.";
             }
             const dismissBtn = document.getElementById("dismissBanner");
             if (dismissBtn) {
