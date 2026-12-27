@@ -48,13 +48,18 @@
         }
 
         .search-section button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
             background: #159447;
             color: white;
             text-decoration: none;
-            padding: 13px 20px;
+            padding: 0 20px;
             border: none;
             border-radius: 8px;
             cursor: pointer;
+            white-space: nowrap;
         }
 
         .header-menu-toggle {
@@ -126,21 +131,56 @@
 
         .search-section {
             display: grid;
-            grid-template-columns: 1fr 200px auto;
-            gap: 12px;
+            grid-template-columns: minmax(0, 1fr) minmax(210px, 250px) auto;
+            align-items: end;
+            gap: 16px;
             background: white;
             padding: 20px;
             border-radius: 12px;
             margin-bottom: 25px;
         }
 
+        .search-field {
+            display: grid;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .search-field label {
+            color: #536258;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
         .search-section input,
         .search-section select {
+            width: 100%;
+            min-height: 46px;
             padding: 13px;
             border: 1px solid #e0e9e2;
             border-radius: 8px;
             outline: none;
             min-width: 0;
+        }
+
+        .talent-empty-state {
+            grid-column: 1 / -1;
+            display: grid;
+            gap: 8px;
+            padding: 24px;
+            border: 1px dashed var(--theme-line, #e0e9e2);
+            border-radius: 12px;
+            background: var(--theme-surface, white);
+        }
+
+        .talent-empty-state h2 {
+            color: var(--theme-heading, #173b28);
+            font-size: 18px;
+        }
+
+        .talent-empty-state p {
+            color: var(--theme-muted, #718076);
+            line-height: 1.5;
         }
 
         .talent-count {
@@ -341,13 +381,8 @@
                 grid-template-columns: 1fr;
             }
 
-            .visually-hidden {
-                position: absolute !important;
-                width: 1px;
-                height: 1px;
-                overflow: hidden;
-                clip: rect(0, 0, 0, 0);
-                white-space: nowrap;
+            .search-section button {
+                width: 100%;
             }
 
             .talent-grid {
@@ -410,22 +445,25 @@
 
 
 <section class="search-section">
+    <div class="search-field">
+        <label for="talentSearch">Search students</label>
+        <input
+            type="search"
+            id="talentSearch"
+            placeholder="Name, skill, department or university..."
+        >
+    </div>
 
-    <input
-        type="search"
-        id="talentSearch"
-        placeholder="Search students by name, skill, department or university..."
-    >
-
-    <label class="visually-hidden" for="availabilityFilter">Student availability</label>
-    <select id="availabilityFilter">
-        <option value="">All Availability</option>
-        <option value="Available">Available</option>
-        <option value="Part-time">Part-time</option>
-    </select>
+    <div class="search-field">
+        <label for="availabilityFilter">Student availability</label>
+        <select id="availabilityFilter">
+            <option value="">All Availability</option>
+            <option value="Available">Available</option>
+            <option value="Part-time">Part-time</option>
+        </select>
+    </div>
 
     <button id="searchButton">Search Students</button>
-
 </section>
 
 
@@ -541,7 +579,7 @@
             "Open student search navigation"
         );
         document.getElementById("talentSearch").placeholder =
-            "Search students by name, skill, department or university...";
+            "Name, skill, department or university...";
         document.getElementById("searchButton").textContent = "Search Students";
         document.getElementById("availabilityFilter").hidden = false;
     }
@@ -661,12 +699,27 @@
 
     function displayTalent(profiles) {
         talentGrid.replaceChildren();
-        const targetLabel = "student";
-        talentCount.textContent =
-            `${profiles.length} public ${targetLabel} profile(s) found`;
+        const profileLabel = profiles.length === 1 ? "profile" : "profiles";
+        talentCount.textContent = `${profiles.length} public student ${profileLabel} found`;
 
         if (!profiles.length) {
-            talentGrid.textContent = "No matching public student profiles found.";
+            const emptyState = document.createElement("div");
+            emptyState.className = "talent-empty-state";
+
+            const heading = document.createElement("h2");
+            const message = document.createElement("p");
+            if (allTalent.length) {
+                heading.textContent = "No students match your search";
+                message.textContent =
+                    "Try a different name, skill, department, university, or availability filter.";
+            } else {
+                heading.textContent = "No public student profiles yet";
+                message.textContent =
+                    "Students need to make their professional profiles public before they appear here.";
+            }
+
+            emptyState.append(heading, message);
+            talentGrid.appendChild(emptyState);
             return;
         }
 
