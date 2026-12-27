@@ -538,32 +538,37 @@
         }
 
         .profile-picture-dialog {
-            width: min(440px, calc(100vw - 32px));
+            position: relative;
+            width: min(620px, calc(100vw - 32px));
             max-height: calc(100dvh - 32px);
             margin: auto;
-            padding: 24px;
+            padding: 0;
             overflow: auto;
             border: 1px solid var(--theme-line, #dce5df);
             border-radius: 16px;
             background: var(--theme-surface, white);
             color: var(--theme-text, #103d28);
+            box-shadow: var(--theme-shadow, 0 20px 60px rgb(0 0 0 / 25%));
         }
 
         .profile-picture-dialog::backdrop {
             background: rgb(10 25 17 / 65%);
         }
 
+        .profile-card-cover {
+            height: 150px;
+            background: linear-gradient(120deg, #62cf83, #125b3b);
+        }
+
         .profile-picture-dialog-header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 18px;
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 1;
         }
 
         .profile-picture-dialog h2 {
             color: var(--theme-heading, #103d28);
-            font-size: 18px;
             overflow-wrap: anywhere;
         }
 
@@ -579,21 +584,164 @@
             cursor: pointer;
         }
 
-        .profile-picture-dialog img {
-            display: block;
-            width: 100%;
-            max-height: min(65vh, 560px);
-            border-radius: 10px;
-            object-fit: contain;
+        .profile-card-content {
+            padding: 0 24px 24px;
         }
 
-        .profile-picture-dialog img[hidden] {
+        .profile-card-identity {
+            display: flex;
+            align-items: flex-end;
+            gap: 16px;
+            min-width: 0;
+            margin: -48px 0 18px;
+        }
+
+        .profile-card-avatar,
+        .profile-card-avatar-placeholder {
+            flex: 0 0 104px;
+            width: 104px;
+            height: 104px;
+            border: 4px solid var(--theme-surface, white);
+            border-radius: 50%;
+            background: var(--theme-primary, #159447);
+        }
+
+        .profile-card-avatar {
+            display: block;
+            object-fit: cover;
+        }
+
+        .profile-card-avatar-placeholder {
+            display: grid;
+            place-items: center;
+            color: white;
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .profile-card-avatar[hidden],
+        .profile-card-avatar-placeholder[hidden] {
             display: none;
         }
 
-        .profile-picture-dialog p {
-            color: #718076;
-            line-height: 1.5;
+        .profile-card-identity-copy {
+            min-width: 0;
+            padding-bottom: 8px;
+        }
+
+        .profile-card-role {
+            margin-bottom: 4px;
+            color: var(--theme-muted, #718076);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .profile-card-identity h2 {
+            font-size: 22px;
+            line-height: 1.2;
+        }
+
+        .profile-card-headline,
+        .profile-card-bio,
+        .profile-card-notice {
+            color: var(--theme-muted, #718076);
+            line-height: 1.55;
+        }
+
+        .profile-card-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .profile-card-details[hidden],
+        .profile-card-bio[hidden],
+        .profile-card-section[hidden],
+        .profile-card-notice[hidden] {
+            display: none;
+        }
+
+        .profile-card-detail {
+            min-width: 0;
+            padding: 12px;
+            border-radius: 10px;
+            background: var(--theme-surface-2, #eef4f1);
+        }
+
+        .profile-card-detail dt {
+            margin-bottom: 5px;
+            color: var(--theme-muted, #718076);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .profile-card-detail dd {
+            color: var(--theme-text, #173b28);
+            overflow-wrap: anywhere;
+        }
+
+        .profile-card-section {
+            margin-top: 18px;
+        }
+
+        .profile-card-section h3 {
+            margin-bottom: 10px;
+            color: var(--theme-heading, #103d28);
+            font-size: 14px;
+        }
+
+        .profile-card-skills,
+        .profile-card-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .profile-card-skills span,
+        .profile-card-links a {
+            padding: 7px 10px;
+            border-radius: 999px;
+            background: var(--theme-primary-soft, #edf8f0);
+            color: var(--theme-text, #173b28);
+            font-size: 12px;
+            text-decoration: none;
+        }
+
+        .profile-card-notice {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 10px;
+            background: var(--theme-surface-2, #eef4f1);
+        }
+
+        @media(max-width: 480px) {
+            .profile-card-cover {
+                height: 120px;
+            }
+
+            .profile-card-content {
+                padding: 0 16px 18px;
+            }
+
+            .profile-card-identity {
+                gap: 12px;
+                margin-top: -40px;
+            }
+
+            .profile-card-avatar,
+            .profile-card-avatar-placeholder {
+                flex-basis: 80px;
+                width: 80px;
+                height: 80px;
+            }
+
+            .profile-card-identity h2 {
+                font-size: 19px;
+            }
         }
 
         .chat-header h2 {
@@ -949,7 +1097,7 @@
                     class="chat-member-avatar"
                     id="chatUserAvatar"
                     type="button"
-                    aria-label="View profile picture"
+                    aria-label="View profile"
                 >SP</button>
                 <div>
                     <h2 id="chatUserName">Conversation</h2>
@@ -988,12 +1136,29 @@
 </div>
 
 <dialog class="profile-picture-dialog" id="profilePictureDialog" aria-labelledby="profilePictureTitle">
+    <div class="profile-card-cover" aria-hidden="true"></div>
     <div class="profile-picture-dialog-header">
-        <h2 id="profilePictureTitle">Profile picture</h2>
-        <button id="closeProfilePicture" type="button" aria-label="Close profile picture">&times;</button>
+        <button id="closeProfilePicture" type="button" aria-label="Close profile">&times;</button>
     </div>
-    <img id="profilePictureImage" alt="">
-    <p id="profilePictureMessage" hidden></p>
+    <div class="profile-card-content">
+        <div class="profile-card-identity">
+            <img class="profile-card-avatar" id="profilePictureImage" alt="" hidden>
+            <div class="profile-card-avatar-placeholder" id="profilePicturePlaceholder" aria-hidden="true" hidden></div>
+            <div class="profile-card-identity-copy">
+                <p class="profile-card-role" id="profileCardRole"></p>
+                <h2 id="profilePictureTitle">Profile</h2>
+                <p class="profile-card-headline" id="profilePictureHeadline" hidden></p>
+            </div>
+        </div>
+        <p class="profile-card-notice" id="profilePictureMessage" role="status" hidden></p>
+        <dl class="profile-card-details" id="profilePictureDetails"></dl>
+        <p class="profile-card-bio" id="profilePictureBio" hidden></p>
+        <section class="profile-card-section" id="profilePictureSkillsSection" hidden>
+            <h3>Skills</h3>
+            <div class="profile-card-skills" id="profilePictureSkills"></div>
+        </section>
+        <nav class="profile-card-section profile-card-links" id="profilePictureLinks" aria-label="Profile links" hidden></nav>
+    </div>
 </dialog>
 
 <div class="navigation-overlay" id="navigationOverlay" aria-hidden="true"></div>
@@ -1113,7 +1278,13 @@
     const chatUserAvatar = document.getElementById("chatUserAvatar");
     const profilePictureDialog = document.getElementById("profilePictureDialog");
     const profilePictureImage = document.getElementById("profilePictureImage");
+    const profilePicturePlaceholder = document.getElementById("profilePicturePlaceholder");
     const profilePictureMessage = document.getElementById("profilePictureMessage");
+    const profilePictureDetails = document.getElementById("profilePictureDetails");
+    const profilePictureBio = document.getElementById("profilePictureBio");
+    const profilePictureSkillsSection = document.getElementById("profilePictureSkillsSection");
+    const profilePictureSkills = document.getElementById("profilePictureSkills");
+    const profilePictureLinks = document.getElementById("profilePictureLinks");
 
     const menuToggle = document.getElementById("menuToggle");
     const navigationDrawer = document.getElementById("navigationDrawer");
@@ -1131,22 +1302,103 @@
         }
     }
 
-    function showChatProfilePicture() {
+    function showChatProfile() {
         const profile = activeProfile;
         if (!profile) return;
 
         const name = profile.full_name || "StudentPlug member";
         const imageUrl = safeProfileImageUrl(profile.profile_image_url);
-        document.getElementById("profilePictureTitle").textContent =
-            `${name}'s profile picture`;
+        const isEmployer = profile.role === "employer";
+        const detailsArePublic = profile.profile_details_public !== false;
+        const title = document.getElementById("profilePictureTitle");
+        const headline = document.getElementById("profilePictureHeadline");
+        document.getElementById("profileCardRole").textContent =
+            isEmployer ? "Employer" : "Student";
+        title.textContent = name;
+        headline.textContent = profile.headline || profile.company_name || "";
+        headline.hidden = !headline.textContent;
+        profilePictureImage.alt = `${name}'s profile picture`;
         profilePictureImage.hidden = !imageUrl;
         profilePictureImage.removeAttribute("src");
-        profilePictureMessage.hidden = Boolean(imageUrl);
-        profilePictureMessage.textContent = imageUrl
-            ? ""
-            : `${name} has not added a profile picture.`;
-
+        profilePicturePlaceholder.textContent = name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => part[0] || "")
+            .join("")
+            .toUpperCase() || "SP";
+        profilePicturePlaceholder.hidden = Boolean(imageUrl);
         if (imageUrl) profilePictureImage.src = imageUrl;
+
+        const detailEntries = isEmployer
+            ? [["Company", profile.company_name]]
+            : [
+                ["University", profile.university],
+                ["Department", profile.department],
+                ["Education", profile.education_level],
+                ["Location", profile.location],
+                ["Availability", profile.availability]
+            ];
+        profilePictureDetails.replaceChildren();
+        const visibleDetails = detailsArePublic
+            ? detailEntries.filter(([, value]) => value)
+            : [];
+        visibleDetails.forEach(([label, value]) => {
+            const detail = document.createElement("div");
+            detail.className = "profile-card-detail";
+            const term = document.createElement("dt");
+            term.textContent = label;
+            const description = document.createElement("dd");
+            description.textContent = value;
+            detail.append(term, description);
+            profilePictureDetails.appendChild(detail);
+        });
+        profilePictureDetails.hidden = !visibleDetails.length;
+
+        profilePictureBio.textContent =
+            detailsArePublic ? profile.bio || "" : "";
+        profilePictureBio.hidden = !profilePictureBio.textContent;
+
+        const skills = detailsArePublic && Array.isArray(profile.skills)
+            ? profile.skills
+            : [];
+        profilePictureSkills.replaceChildren();
+        skills.forEach(skill => {
+            const tag = document.createElement("span");
+            tag.textContent = skill;
+            profilePictureSkills.appendChild(tag);
+        });
+        profilePictureSkillsSection.hidden = !skills.length;
+
+        profilePictureLinks.replaceChildren();
+        const externalLinks = detailsArePublic
+            ? [
+                ["Portfolio", profile.portfolio_url],
+                ["LinkedIn", profile.linkedin_url],
+                ["GitHub", profile.github_url]
+            ]
+            : [];
+        externalLinks.forEach(([label, value]) => {
+            const url = safeProfileImageUrl(value);
+            if (!url) return;
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = label;
+            profilePictureLinks.appendChild(link);
+        });
+        profilePictureLinks.hidden = !profilePictureLinks.childElementCount;
+
+        const hasDetails =
+            headline.textContent ||
+            visibleDetails.length ||
+            profilePictureBio.textContent ||
+            skills.length ||
+            profilePictureLinks.childElementCount;
+        profilePictureMessage.textContent = detailsArePublic
+            ? "No additional profile details have been added yet."
+            : "This member has not made their professional profile public.";
+        profilePictureMessage.hidden = Boolean(hasDetails);
         profilePictureDialog.showModal();
     }
 
@@ -1154,7 +1406,7 @@
         const name = profile.full_name || "StudentPlug member";
         const imageUrl = safeProfileImageUrl(profile.profile_image_url);
         chatUserAvatar.replaceChildren();
-        chatUserAvatar.setAttribute("aria-label", `View ${name}'s profile picture`);
+        chatUserAvatar.setAttribute("aria-label", `View ${name}'s profile`);
 
         if (imageUrl) {
             const image = document.createElement("img");
@@ -1172,7 +1424,11 @@
             .toUpperCase() || "SP";
     }
 
-    chatUserAvatar.addEventListener("click", showChatProfilePicture);
+    chatUserAvatar.addEventListener("click", showChatProfile);
+    profilePictureImage.addEventListener("error", () => {
+        profilePictureImage.hidden = true;
+        profilePicturePlaceholder.hidden = false;
+    });
     document.getElementById("closeProfilePicture").addEventListener("click", () => {
         profilePictureDialog.close();
     });
@@ -1393,7 +1649,7 @@
             if (!other) continue;
 
             const { data: profiles, error: profileError } = await supabaseClient.rpc(
-                "get_studentplug_conversation_profile_photo",
+                "get_studentplug_conversation_profile_card",
                 { p_user_id: other.user_id }
             );
 
@@ -1538,7 +1794,7 @@
         }
 
         const { data: profiles, error: profileError } = await supabaseClient.rpc(
-            "get_studentplug_conversation_profile_photo",
+            "get_studentplug_conversation_profile_card",
             { p_user_id: otherUserId }
         );
 
