@@ -1657,26 +1657,45 @@ document.addEventListener("DOMContentLoaded", async () => {
         Boolean(userMetadata.company) ||
         Boolean(profile.company_name);
 
-    // If metadata says employer but profile table has student or null, sync it to the database
+    let employerRoleSyncError = null;
+
+    // Keep the database role aligned with the authenticated employer account.
     if (isEmployer && profile.role !== "employer") {
         try {
-            await supabaseClient
+            const { data: syncedProfile, error: syncError } = await supabaseClient
                 .from("profiles")
                 .upsert({
                     id: currentUser.id,
                     role: "employer",
                     company_name: userMetadata.company || profile.company_name || null
-                });
-            profile.role = "employer";
+                })
+                .select("role")
+                .maybeSingle();
+
+            if (syncError) throw syncError;
+            if (syncedProfile?.role !== "employer") {
+                throw new Error("The saved profile role is not employer.");
+            }
+
+            profile.role = syncedProfile.role;
         } catch (e) {
             console.warn("Could not sync employer role:", e);
+            employerRoleSyncError = e;
         }
     }
 
     const warningBanner = document.getElementById("accountWarningBanner");
-    if (!isEmployer) {
+    if (!isEmployer || employerRoleSyncError) {
         if (warningBanner) {
             warningBanner.style.display = "flex";
+            if (employerRoleSyncError) {
+                const warningText = warningBanner.querySelector(".banner-content div");
+                const reason = employerRoleSyncError instanceof Error
+                    ? employerRoleSyncError.message
+                    : String(employerRoleSyncError);
+                warningText.textContent =
+                    `Employer account setup issue: ${reason}`;
+            }
             const dismissBtn = document.getElementById("dismissBanner");
             if (dismissBtn) {
                 dismissBtn.addEventListener("click", () => {

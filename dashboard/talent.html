@@ -567,20 +567,52 @@
         const { data: account, error: accountError } =
             await supabaseClient
                 .from("profiles")
-                .select("role")
+                .select("role,company_name")
                 .eq("id", session.user.id)
                 .maybeSingle();
 
         if (accountError) throw accountError;
 
-        if (account?.role === "student") {
-            window.location.replace("jobs.html");
+        const metadata = session.user.user_metadata || {};
+        const isEmployer =
+            metadata.account_type === "employer" ||
+            metadata.role === "employer" ||
+            account?.role === "employer" ||
+            Boolean(metadata.company) ||
+            Boolean(account?.company_name);
+
+        if (!isEmployer) {
+            if (account?.role === "student") {
+                window.location.replace("jobs.html");
+                return;
+            }
+
+            showTalentError("Sign in with an employer account to search public student profiles.");
             return;
         }
 
         if (account?.role !== "employer") {
-            showTalentError("Sign in with an employer account to search public student profiles.");
-            return;
+            const { data: syncedProfile, error: syncError } = await supabaseClient
+                .from("profiles")
+                .upsert({
+                    id: session.user.id,
+                    role: "employer",
+                    company_name: metadata.company || account?.company_name || null
+                })
+                .select("role")
+                .maybeSingle();
+
+            if (syncError) {
+                throw new Error(
+                    `Your employer account could not be synchronized: ${syncError.message}`
+                );
+            }
+
+            if (syncedProfile?.role !== "employer") {
+                throw new Error(
+                    "Your account is recognized as an employer, but its profile role was not updated. Please contact support."
+                );
+            }
         }
 
         configureDiscoveryForEmployer();
