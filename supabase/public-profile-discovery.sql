@@ -1,8 +1,5 @@
 begin;
 
-alter table public.profiles
-    add column if not exists public_directory_visible boolean not null default false;
-
 create or replace function public.get_studentplug_public_profiles()
 returns table (
     id uuid,
@@ -40,24 +37,17 @@ begin
     from public.profiles as profile
     where profile.id = current_user_id;
 
-    if viewer_role not in ('student', 'employer') then
-        raise exception 'Only student and employer accounts can discover public profiles.';
+    if viewer_role is distinct from 'employer' then
+        raise exception 'Only employer accounts can search public student profiles.';
     end if;
 
     return query
     select
         target.id,
-        case
-            when target.role = 'employer'
-                then coalesce(nullif(btrim(target.company_name), ''), target.full_name)
-            else target.full_name
-        end,
+        target.full_name,
         target.role,
         target.profile_image_url,
-        case
-            when target.role = 'employer' then target.company_name
-            else student.headline
-        end,
+        student.headline,
         student.bio,
         coalesce(student.skills, array[]::text[]),
         student.university,
@@ -73,19 +63,8 @@ begin
     left join public.student_profiles as student
       on student.id = target.id
     where target.id <> current_user_id
-      and (
-          (
-              viewer_role = 'employer'
-              and target.role = 'student'
-              and student.is_public
-          )
-          or
-          (
-              viewer_role = 'student'
-              and target.role = 'employer'
-              and target.public_directory_visible
-          )
-      )
+      and target.role = 'student'
+      and student.is_public
     order by target.full_name, target.id;
 end;
 $$;

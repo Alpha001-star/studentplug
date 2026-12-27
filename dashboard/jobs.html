@@ -984,7 +984,7 @@ h1, h2, h3, h4 {
                 <input
                     type="text"
                     id="searchInput"
-                    placeholder="Search job title, company or keyword..."
+                    placeholder="Search job title, company, skills or keyword..."
                 >
             </div>
 
@@ -1585,7 +1585,11 @@ h1, h2, h3, h4 {
                     job.title,
                     job.company_name,
                     job.description,
-                    job.location
+                    job.requirements,
+                    job.location,
+                    job.job_type,
+                    job.work_mode,
+                    job.experience_level
                 ].join(" ").toLowerCase();
 
                 const matchesSearch = !search || searchText.includes(search);

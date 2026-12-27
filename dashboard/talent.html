@@ -4,7 +4,7 @@
     <script src="theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Discover Profiles | StudentPlug</title>
+    <title>Find Students | StudentPlug</title>
 
     <style>
         * {
@@ -341,10 +341,6 @@
                 grid-template-columns: 1fr;
             }
 
-            .search-section.student-search {
-                grid-template-columns: 1fr auto;
-            }
-
             .visually-hidden {
                 position: absolute !important;
                 width: 1px;
@@ -370,14 +366,14 @@
         type="button"
         aria-controls="talentShortcuts"
         aria-expanded="false"
-        aria-label="Open profile discovery navigation"
+        aria-label="Open employer navigation"
     >
         <span aria-hidden="true"></span>
     </button>
 
     <div class="talent-heading">
-        <h1 id="discoveryTitle">Discover Profiles</h1>
-        <p id="discoverySubtitle">Find public student and employer profiles.</p>
+        <h1 id="discoveryTitle">Find Students</h1>
+        <p id="discoverySubtitle">Search public student profiles by name, skills, department, or university.</p>
     </div>
 
 </header>
@@ -391,7 +387,7 @@
 <nav
     class="shortcut-drawer talent-shortcuts"
     id="talentShortcuts"
-    aria-label="Profile discovery navigation"
+    aria-label="Employer student-search navigation"
     aria-hidden="true"
     inert
 >
@@ -405,8 +401,7 @@
         >×</button>
     </div>
     <a href="index.html" id="discoveryDashboardLink">Dashboard</a>
-    <a href="talent.html" aria-current="page">Discover Profiles</a>
-    <a href="jobs.html">Find Jobs</a>
+    <a href="talent.html" aria-current="page">Find Students</a>
     <a href="marketplace.html">Services Marketplace</a>
     <a href="messages.html">Messages</a>
     <a href="profile.html">My Profile</a>
@@ -419,7 +414,7 @@
     <input
         type="search"
         id="talentSearch"
-        placeholder="Search by name, skill, company, department or university..."
+        placeholder="Search students by name, skill, department or university..."
     >
 
     <label class="visually-hidden" for="availabilityFilter">Student availability</label>
@@ -429,7 +424,7 @@
         <option value="Part-time">Part-time</option>
     </select>
 
-    <button id="searchButton">Search Profiles</button>
+    <button id="searchButton">Search Students</button>
 
 </section>
 
@@ -469,8 +464,6 @@
             : null;
 
     let allTalent = [];
-    let currentRole = null;
-
     const talentGrid = document.getElementById("talentGrid");
     const talentCount = document.getElementById("talentCount");
     const verificationNotice = document.getElementById("verificationNotice");
@@ -535,39 +528,22 @@
         talentCount.textContent = "";
     }
 
-    function configureDiscoveryForRole(role) {
-        currentRole = role;
-        const isEmployer = role === "employer";
-        const targetLabel = isEmployer ? "Students" : "Employers";
-
-        document.getElementById("discoveryTitle").textContent =
-            `Discover ${targetLabel}`;
+    function configureDiscoveryForEmployer() {
+        document.getElementById("discoveryTitle").textContent = "Find Students";
         document.getElementById("discoverySubtitle").textContent =
-            isEmployer
-                ? "Find students who have made their professional profiles public."
-                : "Find employers who have chosen to appear in student discovery.";
-        document.getElementById("discoveryDashboardLink").href =
-            isEmployer ? "employer.html" : "index.html";
+            "Search public student profiles by name, skills, department, or university.";
+        document.getElementById("discoveryDashboardLink").href = "employer.html";
         document.querySelector(".shortcut-drawer-header span").textContent =
-            isEmployer ? "Employer menu" : "Student menu";
-        talentShortcuts.setAttribute(
-            "aria-label",
-            isEmployer ? "Employer navigation" : "Student navigation"
-        );
+            "Employer menu";
+        talentShortcuts.setAttribute("aria-label", "Employer navigation");
         talentMenuToggle.setAttribute(
             "aria-label",
-            "Open profile discovery navigation"
+            "Open student search navigation"
         );
-        document.getElementById("talentSearch").placeholder = isEmployer
-            ? "Search by name, skill, department or university..."
-            : "Search by name or company...";
-        document.getElementById("searchButton").textContent =
-            `Search ${targetLabel}`;
-        document.getElementById("availabilityFilter").hidden = !isEmployer;
-        document.querySelector(".search-section").classList.toggle(
-            "student-search",
-            !isEmployer
-        );
+        document.getElementById("talentSearch").placeholder =
+            "Search students by name, skill, department or university...";
+        document.getElementById("searchButton").textContent = "Search Students";
+        document.getElementById("availabilityFilter").hidden = false;
     }
 
     async function initializeTalent() {
@@ -597,12 +573,17 @@
 
         if (accountError) throw accountError;
 
-        if (!["student", "employer"].includes(account?.role)) {
-            showTalentError("Sign in with a student or employer account to discover public profiles.");
+        if (account?.role === "student") {
+            window.location.replace("jobs.html");
             return;
         }
 
-        configureDiscoveryForRole(account.role);
+        if (account?.role !== "employer") {
+            showTalentError("Sign in with an employer account to search public student profiles.");
+            return;
+        }
+
+        configureDiscoveryForEmployer();
         await loadTalent();
     }
 
@@ -665,14 +646,12 @@
 
     function displayTalent(profiles) {
         talentGrid.replaceChildren();
-        const targetLabel = currentRole === "employer" ? "student" : "employer";
+        const targetLabel = "student";
         talentCount.textContent =
             `${profiles.length} public ${targetLabel} profile(s) found`;
 
         if (!profiles.length) {
-            talentGrid.textContent = currentRole === "student"
-                ? "No employers have opted in to student discovery yet. Employers can enable this in Settings."
-                : "No matching public student profiles found.";
+            talentGrid.textContent = "No matching public student profiles found.";
             return;
         }
 
