@@ -1472,8 +1472,9 @@ h1, h2, h3, h4 {
         // Display jobs
         function renderJobs(jobs) {
 
-            jobsCount.textContent =
-                `${jobs.length} opportunity${jobs.length === 1 ? "" : "ies"} found`;
+            const opportunityLabel =
+                jobs.length === 1 ? "opportunity" : "opportunities";
+            jobsCount.textContent = `${jobs.length} ${opportunityLabel} found`;
 
             if (jobs.length === 0) {
                 jobsContainer.innerHTML = `
