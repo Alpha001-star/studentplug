@@ -500,6 +500,101 @@
             background: white;
         }
 
+        .chat-member {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .chat-member-avatar {
+            display: grid;
+            place-items: center;
+            flex: 0 0 46px;
+            width: 46px;
+            height: 46px;
+            padding: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 50%;
+            background: #e8f7ed;
+            color: #103d28;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .chat-member-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .chat-member-avatar:focus-visible,
+        .profile-picture-dialog button:focus-visible {
+            outline: 3px solid #159447;
+            outline-offset: 3px;
+        }
+
+        .profile-picture-dialog {
+            width: min(440px, calc(100vw - 32px));
+            max-height: calc(100dvh - 32px);
+            margin: auto;
+            padding: 24px;
+            overflow: auto;
+            border: 0;
+            border-radius: 16px;
+            background: white;
+            color: #103d28;
+        }
+
+        .profile-picture-dialog::backdrop {
+            background: rgb(10 25 17 / 65%);
+        }
+
+        .profile-picture-dialog-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .profile-picture-dialog h2 {
+            font-size: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-picture-dialog button {
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            border: 1px solid #dce5df;
+            border-radius: 8px;
+            background: white;
+            color: #103d28;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .profile-picture-dialog img {
+            display: block;
+            width: 100%;
+            max-height: min(65vh, 560px);
+            border-radius: 10px;
+            object-fit: contain;
+        }
+
+        .profile-picture-dialog img[hidden] {
+            display: none;
+        }
+
+        .profile-picture-dialog p {
+            color: #718076;
+            line-height: 1.5;
+        }
+
         .chat-header h2 {
             color: #103d28;
             font-size: 17px;
@@ -848,9 +943,17 @@
 
     <section id="chatWindow" class="chat-window hidden">
         <header class="chat-header">
-            <div>
-                <h2 id="chatUserName">Conversation</h2>
-                <p id="chatUserRole">StudentPlug member</p>
+            <div class="chat-member">
+                <button
+                    class="chat-member-avatar"
+                    id="chatUserAvatar"
+                    type="button"
+                    aria-label="View profile picture"
+                >SP</button>
+                <div>
+                    <h2 id="chatUserName">Conversation</h2>
+                    <p id="chatUserRole">StudentPlug member</p>
+                </div>
             </div>
             <button
                 class="delete-chat-button"
@@ -882,6 +985,15 @@
     </section>
     </main>
 </div>
+
+<dialog class="profile-picture-dialog" id="profilePictureDialog" aria-labelledby="profilePictureTitle">
+    <div class="profile-picture-dialog-header">
+        <h2 id="profilePictureTitle">Profile picture</h2>
+        <button id="closeProfilePicture" type="button" aria-label="Close profile picture">&times;</button>
+    </div>
+    <img id="profilePictureImage" alt="">
+    <p id="profilePictureMessage" hidden></p>
+</dialog>
 
 <div class="navigation-overlay" id="navigationOverlay" aria-hidden="true"></div>
 <aside
@@ -997,11 +1109,72 @@
     const HISTORY_PAGE_SIZE = 50;
 
     const messageList = document.getElementById("messageList");
+    const chatUserAvatar = document.getElementById("chatUserAvatar");
+    const profilePictureDialog = document.getElementById("profilePictureDialog");
+    const profilePictureImage = document.getElementById("profilePictureImage");
+    const profilePictureMessage = document.getElementById("profilePictureMessage");
 
     const menuToggle = document.getElementById("menuToggle");
     const navigationDrawer = document.getElementById("navigationDrawer");
     const navigationOverlay = document.getElementById("navigationOverlay");
     const navigationClose = document.getElementById("navigationClose");
+
+    function safeProfileImageUrl(value) {
+        if (typeof value !== "string" || !value.trim()) return null;
+
+        try {
+            const url = new URL(value);
+            return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function showChatProfilePicture() {
+        const profile = activeProfile;
+        if (!profile) return;
+
+        const name = profile.full_name || "StudentPlug member";
+        const imageUrl = safeProfileImageUrl(profile.profile_image_url);
+        document.getElementById("profilePictureTitle").textContent =
+            `${name}'s profile picture`;
+        profilePictureImage.hidden = !imageUrl;
+        profilePictureImage.removeAttribute("src");
+        profilePictureMessage.hidden = Boolean(imageUrl);
+        profilePictureMessage.textContent = imageUrl
+            ? ""
+            : `${name} has not added a profile picture.`;
+
+        if (imageUrl) profilePictureImage.src = imageUrl;
+        profilePictureDialog.showModal();
+    }
+
+    function updateChatProfileAvatar(profile) {
+        const name = profile.full_name || "StudentPlug member";
+        const imageUrl = safeProfileImageUrl(profile.profile_image_url);
+        chatUserAvatar.replaceChildren();
+        chatUserAvatar.setAttribute("aria-label", `View ${name}'s profile picture`);
+
+        if (imageUrl) {
+            const image = document.createElement("img");
+            image.src = imageUrl;
+            image.alt = "";
+            chatUserAvatar.appendChild(image);
+            return;
+        }
+
+        chatUserAvatar.textContent = name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => part[0] || "")
+            .join("")
+            .toUpperCase() || "SP";
+    }
+
+    chatUserAvatar.addEventListener("click", showChatProfilePicture);
+    document.getElementById("closeProfilePicture").addEventListener("click", () => {
+        profilePictureDialog.close();
+    });
 
     function setNavigationMenuOpen(isOpen, restoreFocus = false) {
         navigationDrawer.classList.toggle("open", isOpen);
@@ -1219,7 +1392,7 @@
             if (!other) continue;
 
             const { data: profiles, error: profileError } = await supabaseClient.rpc(
-                "get_studentplug_conversation_profile",
+                "get_studentplug_conversation_profile_photo",
                 { p_user_id: other.user_id }
             );
 
@@ -1364,7 +1537,7 @@
         }
 
         const { data: profiles, error: profileError } = await supabaseClient.rpc(
-            "get_studentplug_conversation_profile",
+            "get_studentplug_conversation_profile_photo",
             { p_user_id: otherUserId }
         );
 
@@ -1406,6 +1579,7 @@
 
         document.getElementById("chatUserRole").textContent =
             profile.role || "Member";
+        updateChatProfileAvatar(profile);
 
         document.querySelectorAll(".conversation-item").forEach(item => {
             item.classList.toggle(
