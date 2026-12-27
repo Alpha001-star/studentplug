@@ -543,10 +543,10 @@
             margin: auto;
             padding: 24px;
             overflow: auto;
-            border: 0;
+            border: 1px solid var(--theme-line, #dce5df);
             border-radius: 16px;
-            background: white;
-            color: #103d28;
+            background: var(--theme-surface, white);
+            color: var(--theme-text, #103d28);
         }
 
         .profile-picture-dialog::backdrop {
@@ -562,6 +562,7 @@
         }
 
         .profile-picture-dialog h2 {
+            color: var(--theme-heading, #103d28);
             font-size: 18px;
             overflow-wrap: anywhere;
         }
@@ -570,10 +571,10 @@
             flex: 0 0 36px;
             width: 36px;
             height: 36px;
-            border: 1px solid #dce5df;
+            border: 1px solid var(--theme-line, #dce5df);
             border-radius: 8px;
-            background: white;
-            color: #103d28;
+            background: var(--theme-surface-2, white);
+            color: var(--theme-text, #103d28);
             font-size: 22px;
             cursor: pointer;
         }
