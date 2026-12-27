@@ -106,6 +106,7 @@
                 title: "MENU",
                 links: [
                     ["🏠", "Overview", "index.html"],
+                    ["🔎", "Discover Profiles", "talent.html"],
                     ["💼", "Find Jobs", "jobs.html"],
                     ["🏪", "Campus Hustle", "marketplace.html"],
                     ["🔖", "Saved Jobs", "saved-jobs.html"],
@@ -158,7 +159,7 @@
                     ["💼", "My Job Listings", "employer.html#myJobs"],
                     ["➕", "Post a Job", "employer.html#postJob"],
                     ["👥", "Applicants", "employer.html#applications"],
-                    ["🎯", "Find Student Talent", "talent.html"],
+                    ["🎯", "Discover Profiles", "talent.html"],
                     ["🏪", "Services Marketplace", "marketplace.html"],
                     ["📦", "Orders", "orders.html"],
                     ["💬", "Messages", "messages.html"],

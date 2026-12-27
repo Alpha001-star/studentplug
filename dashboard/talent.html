@@ -165,14 +165,88 @@
         .talent-avatar {
             width: 60px;
             height: 60px;
+            padding: 0;
+            overflow: hidden;
+            border: 0;
             border-radius: 50%;
             background: #159447;
             color: white;
             display: grid;
             place-items: center;
+            cursor: pointer;
             font-size: 21px;
             font-weight: bold;
             margin-bottom: 15px;
+        }
+
+        .talent-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .talent-avatar:focus-visible,
+        .profile-picture-dialog button:focus-visible {
+            outline: 3px solid #159447;
+            outline-offset: 3px;
+        }
+
+        .profile-picture-dialog {
+            width: min(440px, calc(100vw - 32px));
+            max-height: calc(100dvh - 32px);
+            margin: auto;
+            padding: 24px;
+            overflow: auto;
+            border: 0;
+            border-radius: 16px;
+            background: white;
+            color: #173b28;
+        }
+
+        .profile-picture-dialog::backdrop {
+            background: rgb(10 25 17 / 65%);
+        }
+
+        .profile-picture-dialog-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .profile-picture-dialog h2 {
+            font-size: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-picture-dialog button {
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            border: 1px solid #dce5df;
+            border-radius: 8px;
+            background: white;
+            color: #173b28;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .profile-picture-dialog img {
+            display: block;
+            width: 100%;
+            max-height: min(65vh, 560px);
+            border-radius: 10px;
+            object-fit: contain;
+        }
+
+        .profile-picture-dialog img[hidden] {
+            display: none;
+        }
+
+        .profile-picture-dialog p {
+            color: #718076;
+            line-height: 1.5;
         }
 
         .talent-card h3 {
@@ -266,6 +340,19 @@
                 grid-template-columns: 1fr;
             }
 
+            .search-section.student-search {
+                grid-template-columns: 1fr auto;
+            }
+
+            .visually-hidden {
+                position: absolute !important;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+            }
+
             .talent-grid {
                 grid-template-columns: 1fr;
             }
@@ -282,17 +369,14 @@
         type="button"
         aria-controls="talentShortcuts"
         aria-expanded="false"
-        aria-label="Open employer navigation menu"
+        aria-label="Open profile discovery navigation"
     >
         <span aria-hidden="true"></span>
     </button>
 
     <div class="talent-heading">
-        <h1>Discover Student Talent</h1>
-
-        <p>
-            Find talented students ready to contribute to your business.
-        </p>
+        <h1 id="discoveryTitle">Discover Profiles</h1>
+        <p id="discoverySubtitle">Find public student and employer profiles.</p>
     </div>
 
 </header>
@@ -306,12 +390,12 @@
 <nav
     class="shortcut-drawer talent-shortcuts"
     id="talentShortcuts"
-    aria-label="Employer dashboard navigation"
+    aria-label="Profile discovery navigation"
     aria-hidden="true"
     inert
 >
     <div class="shortcut-drawer-header">
-        <span>Employer menu</span>
+        <span>Menu</span>
         <button
             class="shortcut-drawer-close"
             id="talentMenuClose"
@@ -319,14 +403,13 @@
             aria-label="Close employer navigation menu"
         >×</button>
     </div>
-    <a href="employer.html">Dashboard</a>
-    <a href="employer.html#myJobs">My Job Listings</a>
-    <a href="employer.html#postJob">Post a Job</a>
-    <a href="employer.html#applications">Applicants</a>
-    <a href="talent.html" aria-current="page">Find Student Talent</a>
+    <a href="index.html" id="discoveryDashboardLink">Dashboard</a>
+    <a href="talent.html" aria-current="page">Discover Profiles</a>
+    <a href="jobs.html">Find Jobs</a>
     <a href="marketplace.html">Services Marketplace</a>
-    <a href="orders.html">My Orders</a>
     <a href="messages.html">Messages</a>
+    <a href="profile.html">My Profile</a>
+    <a href="settings.html">Settings</a>
 </nav>
 
 
@@ -335,16 +418,17 @@
     <input
         type="search"
         id="talentSearch"
-        placeholder="Search by name, skill, department or university..."
+        placeholder="Search by name, skill, company, department or university..."
     >
 
+    <label class="visually-hidden" for="availabilityFilter">Student availability</label>
     <select id="availabilityFilter">
         <option value="">All Availability</option>
         <option value="Available">Available</option>
         <option value="Part-time">Part-time</option>
     </select>
 
-    <button id="searchButton">Search Talent</button>
+    <button id="searchButton">Search Profiles</button>
 
 </section>
 
@@ -354,10 +438,19 @@
 
 <section id="talentGrid" class="talent-grid" aria-busy="true">
 
-    <p>Loading student profiles...</p>
+    <p>Loading public profiles...</p>
 
 </section>
 </div>
+
+<dialog class="profile-picture-dialog" id="profilePictureDialog" aria-labelledby="profilePictureTitle">
+    <div class="profile-picture-dialog-header">
+        <h2 id="profilePictureTitle">Profile picture</h2>
+        <button id="closeProfilePicture" type="button" aria-label="Close profile picture">&times;</button>
+    </div>
+    <img id="profilePictureImage" alt="">
+    <p id="profilePictureMessage" hidden></p>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -375,6 +468,7 @@
             : null;
 
     let allTalent = [];
+    let currentRole = null;
 
     const talentGrid = document.getElementById("talentGrid");
     const talentCount = document.getElementById("talentCount");
@@ -383,6 +477,9 @@
     const talentShortcuts = document.getElementById("talentShortcuts");
     const talentMenuBackdrop = document.getElementById("talentMenuBackdrop");
     const talentMenuClose = document.getElementById("talentMenuClose");
+    const profilePictureDialog = document.getElementById("profilePictureDialog");
+    const profilePictureImage = document.getElementById("profilePictureImage");
+    const profilePictureMessage = document.getElementById("profilePictureMessage");
 
     function setTalentMenuOpen(isOpen, restoreFocus = false) {
         talentShortcuts.classList.toggle("is-open", isOpen);
@@ -395,8 +492,8 @@
         talentMenuToggle.setAttribute(
             "aria-label",
             isOpen
-                ? "Close employer navigation menu"
-                : "Open employer navigation menu"
+                ? "Close profile discovery navigation"
+                : "Open profile discovery navigation"
         );
 
         if (isOpen) talentMenuClose.focus();
@@ -437,6 +534,41 @@
         talentCount.textContent = "";
     }
 
+    function configureDiscoveryForRole(role) {
+        currentRole = role;
+        const isEmployer = role === "employer";
+        const targetLabel = isEmployer ? "Students" : "Employers";
+
+        document.getElementById("discoveryTitle").textContent =
+            `Discover ${targetLabel}`;
+        document.getElementById("discoverySubtitle").textContent =
+            isEmployer
+                ? "Find students who have made their professional profiles public."
+                : "Find employers who have chosen to appear in student discovery.";
+        document.getElementById("discoveryDashboardLink").href =
+            isEmployer ? "employer.html" : "index.html";
+        document.querySelector(".shortcut-drawer-header span").textContent =
+            isEmployer ? "Employer menu" : "Student menu";
+        talentShortcuts.setAttribute(
+            "aria-label",
+            isEmployer ? "Employer navigation" : "Student navigation"
+        );
+        talentMenuToggle.setAttribute(
+            "aria-label",
+            "Open profile discovery navigation"
+        );
+        document.getElementById("talentSearch").placeholder = isEmployer
+            ? "Search by name, skill, department or university..."
+            : "Search by name or company...";
+        document.getElementById("searchButton").textContent =
+            `Search ${targetLabel}`;
+        document.getElementById("availabilityFilter").hidden = !isEmployer;
+        document.querySelector(".search-section").classList.toggle(
+            "student-search",
+            !isEmployer
+        );
+    }
+
     async function initializeTalent() {
         if (!supabaseClient) {
             showTalentError("Talent discovery is unavailable because Supabase is not configured.");
@@ -464,27 +596,28 @@
 
         if (accountError) throw accountError;
 
-        if (account?.role !== "employer") {
-            showTalentError("Only employer accounts can access talent discovery.");
+        if (!["student", "employer"].includes(account?.role)) {
+            showTalentError("Sign in with a student or employer account to discover public profiles.");
             return;
         }
 
+        configureDiscoveryForRole(account.role);
         await loadTalent();
     }
 
 
     async function loadTalent() {
         try {
-            talentGrid.textContent = "Loading student profiles...";
+            talentGrid.textContent = "Loading public profiles...";
             talentGrid.setAttribute("aria-busy", "true");
 
             const { data, error } = await supabaseClient
-                .rpc("get_public_student_talent");
+                .rpc("get_studentplug_public_profiles");
 
             if (error) {
                 if (error.code === "PGRST202") {
                     throw new Error(
-                        "Talent discovery is not set up yet. Apply supabase/student-professional-profile.sql to the Supabase project."
+                        "Public profile discovery is not set up yet. Apply supabase/public-profile-discovery.sql to the Supabase project."
                     );
                 }
 
@@ -521,8 +654,8 @@
             }
             displayTalent(allTalent);
         } catch (error) {
-            console.error("Unable to load student talent:", error);
-            showTalentError(error.message || "Unable to load student profiles.");
+            console.error("Unable to load public profiles:", error);
+            showTalentError(error.message || "Unable to load public profiles.");
         } finally {
             talentGrid.setAttribute("aria-busy", "false");
         }
@@ -531,17 +664,22 @@
 
     function displayTalent(profiles) {
         talentGrid.replaceChildren();
+        const targetLabel = currentRole === "employer" ? "student" : "employer";
         talentCount.textContent =
-            `${profiles.length} student profile(s) found`;
+            `${profiles.length} public ${targetLabel} profile(s) found`;
 
         if (!profiles.length) {
-            talentGrid.textContent = "No matching public student profiles found.";
+            talentGrid.textContent = currentRole === "student"
+                ? "No employers have opted in to student discovery yet. Employers can enable this in Settings."
+                : "No matching public student profiles found.";
             return;
         }
 
         profiles.forEach(profile => {
             const card = document.createElement("article");
-            const fullName = profile.full_name || "Student";
+            const isEmployerProfile = profile.role === "employer";
+            const roleLabel = isEmployerProfile ? "Employer" : "Student";
+            const fullName = profile.full_name || roleLabel;
             card.className = "talent-card";
 
             const initials = fullName
@@ -551,9 +689,20 @@
                 .join("")
                 .toUpperCase();
 
-            const avatar = document.createElement("div");
+            const avatar = document.createElement("button");
+            avatar.type = "button";
             avatar.className = "talent-avatar";
-            avatar.textContent = initials || "SP";
+            avatar.setAttribute("aria-label", `View ${fullName}'s profile picture`);
+            const imageUrl = getSafeHttpUrl(profile.profile_image_url);
+            if (imageUrl) {
+                const image = document.createElement("img");
+                image.src = imageUrl;
+                image.alt = "";
+                avatar.appendChild(image);
+            } else {
+                avatar.textContent = initials || "SP";
+            }
+            avatar.addEventListener("click", () => showProfilePicture(profile, fullName));
 
             const name = document.createElement("h3");
             name.textContent = fullName;
@@ -566,27 +715,33 @@
 
             const headline = document.createElement("p");
             headline.className = "talent-headline";
-            headline.textContent = profile.headline || "Student";
+            headline.textContent =
+                profile.headline || `${roleLabel} profile`;
 
             const bio = document.createElement("p");
             bio.className = "talent-bio";
-            bio.textContent =
-                profile.bio || "This student has not added a biography yet.";
+            bio.textContent = profile.bio ||
+                `This ${roleLabel.toLowerCase()} has not added a public biography.`;
 
             const details = document.createElement("div");
             details.className = "talent-details";
-            details.textContent = [
-                profile.university,
-                profile.department,
-                profile.education_level,
-                profile.location,
-                profile.availability
-            ].filter(Boolean).join(" • ");
+            details.textContent = (isEmployerProfile
+                ? [profile.company_name, roleLabel]
+                : [
+                    profile.university,
+                    profile.department,
+                    profile.education_level,
+                    profile.location,
+                    profile.availability
+                ]).filter(Boolean).join(" • ");
 
             const skills = document.createElement("div");
             skills.className = "skill-tags";
 
-            (Array.isArray(profile.skills) ? profile.skills : []).forEach(skill => {
+            (Array.isArray(profile.skills) && !isEmployerProfile
+                ? profile.skills
+                : []
+            ).forEach(skill => {
                 const tag = document.createElement("span");
                 tag.textContent = skill;
                 skills.appendChild(tag);
@@ -598,15 +753,15 @@
 
             const contact = document.createElement("a");
             contact.href = `messages.html?user=${encodeURIComponent(profile.id)}`;
-            contact.textContent = "Message Student";
+            contact.textContent = `Message ${roleLabel}`;
             contact.setAttribute("aria-label", `Message ${fullName}`);
             actions.appendChild(contact);
 
-            [
+            (isEmployerProfile ? [] : [
                 ["Portfolio", profile.portfolio_url],
                 ["LinkedIn", profile.linkedin_url],
                 ["GitHub", profile.github_url]
-            ].forEach(([label, value]) => {
+            ]).forEach(([label, value]) => {
                 const url = getSafeHttpUrl(value);
                 if (!url) return;
 
@@ -632,6 +787,30 @@
             talentGrid.appendChild(card);
         });
     }
+
+    function showProfilePicture(profile, fullName) {
+        const imageUrl = getSafeHttpUrl(profile.profile_image_url);
+        document.getElementById("profilePictureTitle").textContent =
+            `${fullName}'s profile picture`;
+        profilePictureImage.hidden = !imageUrl;
+        profilePictureImage.removeAttribute("src");
+        profilePictureMessage.hidden = Boolean(imageUrl);
+        profilePictureMessage.textContent = imageUrl
+            ? ""
+            : `${fullName} has not added a profile picture.`;
+        if (imageUrl) profilePictureImage.src = imageUrl;
+        profilePictureDialog.showModal();
+    }
+
+    profilePictureImage.addEventListener("error", () => {
+        profilePictureImage.hidden = true;
+        profilePictureMessage.textContent =
+            "This profile picture cannot be displayed.";
+        profilePictureMessage.hidden = false;
+    });
+
+    document.getElementById("closeProfilePicture")
+        .addEventListener("click", () => profilePictureDialog.close());
 
 
     function getSafeHttpUrl(value) {
@@ -667,6 +846,8 @@
                 profile.department,
                 profile.education_level,
                 profile.location,
+                profile.company_name,
+                profile.role,
                 ...(profile.skills || [])
             ].filter(Boolean).join(" ").toLowerCase();
 

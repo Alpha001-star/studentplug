@@ -20,6 +20,10 @@
         .settings-card input, .settings-card select { width: 100%; padding: 13px; border: 1px solid #dfe7e1; border-radius: 7px; outline: none; font-size: 14px; }
         .settings-card input:focus, .settings-card select:focus { border-color: #159447; }
         .settings-card input:disabled { background: #f1f4f2; color: #777; }
+        .settings-card .visibility-option { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; }
+        .settings-card .visibility-option input { width: auto; margin-top: 2px; }
+        .settings-card .visibility-option label { margin: 0; line-height: 1.5; }
+        .settings-card .visibility-option small { display: block; margin-top: 4px; color: #78847c; font-weight: normal; }
         .settings-card button { width: 100%; padding: 14px; margin-top: 24px; background: #159447; border: none; border-radius: 7px; color: white; font-weight: bold; cursor: pointer; }
         .settings-card button:disabled { opacity: .6; cursor: wait; }
         .profile-photo-row { display: flex; align-items: center; gap: 16px; }
@@ -87,6 +91,13 @@
             </div>
             <div id="employerFields" hidden>
                 <label for="companyName">Company Name</label><input type="text" id="companyName">
+                <div class="visibility-option">
+                    <input type="checkbox" id="publicDirectoryVisible">
+                    <label for="publicDirectoryVisible">
+                        Show my employer profile to students
+                        <small>Students can find your public profile and message you. Your email and phone remain private.</small>
+                    </label>
+                </div>
             </div>
             <button type="submit" id="saveProfile">Save Changes</button>
             <p id="profileMessage"></p>
@@ -190,7 +201,7 @@
     async function loadAccountInformation() {
         const { data, error } = await supabaseClient
             .from("profiles")
-            .select("full_name,email,phone,role,university,department,level,company_name,profile_image_url")
+            .select("full_name,email,phone,role,university,department,level,company_name,profile_image_url,public_directory_visible")
             .eq("id", settingsUser.id)
             .single();
         if (error) {
@@ -227,6 +238,8 @@
             document.getElementById("studentFields").hidden = true;
             document.getElementById("employerFields").hidden = false;
             document.getElementById("companyName").value = data.company_name || "";
+            document.getElementById("publicDirectoryVisible").checked =
+                data.public_directory_visible === true;
         }
     }
 
@@ -249,6 +262,8 @@
             updates.level = document.getElementById("level").value;
         } else if (settingsRole === "employer") {
             updates.company_name = document.getElementById("companyName").value.trim();
+            updates.public_directory_visible =
+                document.getElementById("publicDirectoryVisible").checked;
         }
         button.disabled = true;
         try {
